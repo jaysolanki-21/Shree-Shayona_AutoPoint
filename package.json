@@ -1,0 +1,17 @@
+{
+  "name": "shree-shayona-auto-point",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Digital showroom and dealership management system for Shree Shayona Auto Point (Katargam, Surat)",
+  "scripts": {
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "start:server": "npm --prefix server start",
+    "build:client": "npm --prefix client run build",
+    "test:server": "npm --prefix server test",
+    "test:e2e": "playwright test",
+    "seed:admin": "npm --prefix server run seed:admin",
+    "seed:demo": "npm --prefix server run seed:demo",
+    "install:all": "npm --prefix server install && npm --prefix client install"
+  }
+}

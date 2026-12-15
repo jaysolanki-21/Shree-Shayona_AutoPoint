@@ -1,0 +1,35 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: Inter, system-ui, -apple-system, sans-serif;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  :focus-visible {
+    outline: 2px solid #E5391F;
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .section-label {
+    @apply font-display text-sm font-semibold uppercase tracking-[0.14em] text-accent;
+  }
+
+  .section-heading {
+    @apply font-display text-3xl font-bold uppercase tracking-tight text-ink sm:text-5xl;
+  }
+}
