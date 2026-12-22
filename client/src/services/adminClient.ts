@@ -1,5 +1,6 @@
 import axios, { type AxiosRequestConfig } from 'axios';
-import { API_BASE_URL } from '@/config/env';
+
+const baseURL = import.meta.env.VITE_API_BASE_URL || '/api/v1';
 
 export interface AdminApiError extends Error {
   status?: number;
@@ -25,7 +26,7 @@ export function getAccessToken(): string | null {
 export function requestSessionRefresh<TUser = unknown>(): Promise<RefreshPayload<TUser>> {
   if (!refreshPromise) {
     refreshPromise = axios
-      .post(`${API_BASE_URL}/auth/refresh`, {}, { withCredentials: true })
+      .post(`${baseURL}/auth/refresh`, {}, { withCredentials: true })
       .then((res) => {
         const accessToken = res.data?.data?.accessToken || null;
         const user = res.data?.data?.user || null;
@@ -44,7 +45,7 @@ export function requestSessionRefresh<TUser = unknown>(): Promise<RefreshPayload
 }
 
 export const adminClient = axios.create({
-  baseURL: API_BASE_URL,
+  baseURL,
   timeout: 15000,
   withCredentials: true,
   headers: {

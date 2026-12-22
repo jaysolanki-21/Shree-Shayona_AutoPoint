@@ -19,6 +19,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import { ConfirmDialog } from '@/features/admin/ConfirmDialog';
 import { useAdminAuth } from '@/features/admin/AdminAuthContext';
+import { AdminPaginationBar } from '@/components/admin/AdminPaginationBar';
 import { SaleFormDialog } from '@/features/admin/components/SaleFormDialog';
 import { adminService, type AdminVehicle } from '@/services/adminService';
 import { formatDateTimeIST, formatINR, formatKm } from '@/utils/formatters';
@@ -44,6 +45,8 @@ export function AdminVehiclesPage() {
   const queryClient = useQueryClient();
 
   const page = Number(searchParams.get('page')) || 1;
+  const rawLimit = Number(searchParams.get('limit')) || 20;
+  const limit = [10, 20, 50, 100].includes(rawLimit) ? rawLimit : 20;
   const search = searchParams.get('search') || '';
   const status = searchParams.get('status') || '';
   const brand = searchParams.get('brand') || '';
@@ -72,12 +75,12 @@ export function AdminVehiclesPage() {
     queryKey: [
       'admin',
       'vehicles',
-      { page, search, status, brand, category, isPublished, isFeatured, sort, includeDeleted },
+      { page, limit, search, status, brand, category, isPublished, isFeatured, sort, includeDeleted },
     ],
     queryFn: () =>
       adminService.listVehicles({
         page,
-        limit: 15,
+        limit,
         search: search || undefined,
         status: status || undefined,
         brand: brand || undefined,
@@ -605,30 +608,18 @@ export function AdminVehiclesPage() {
             })}
           </div>
 
-          {totalPages > 1 && (
-            <div className="flex items-center justify-between pt-2 text-sm text-muted">
-              <span className="tabular-nums">
-                Page {page} of {totalPages}
-              </span>
-              <div className="flex gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={page <= 1}
-                  onClick={() => updateParam({ page: String(page - 1) })}
-                >
-                  Previous
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={page >= totalPages}
-                  onClick={() => updateParam({ page: String(page + 1) })}
-                >
-                  Next
-                </Button>
-              </div>
-            </div>
+          {total > 0 && (
+            <AdminPaginationBar
+              page={page}
+              limit={limit}
+              total={total}
+              totalPages={totalPages}
+              itemLabel="vehicles"
+              onPageChange={(nextPage) => updateParam({ page: String(nextPage) })}
+              onLimitChange={(nextLimit) =>
+                updateParam({ limit: String(nextLimit), page: '1' })
+              }
+            />
           )}
         </>
       )}

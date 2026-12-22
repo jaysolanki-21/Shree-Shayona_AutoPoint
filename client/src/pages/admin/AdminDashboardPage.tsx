@@ -21,7 +21,6 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useAdminAuth } from '@/features/admin/AdminAuthContext';
-import { usePublicSettings } from '@/hooks/usePublicData';
 import { adminService } from '@/services/adminService';
 import { formatDateTimeIST, formatDisplayIndianPhone, formatINR } from '@/utils/formatters';
 import { cn } from '@/utils/cn';
@@ -206,12 +205,10 @@ function MonthlySalesBarChart({
 
 export function AdminDashboardPage() {
   const { user, hasPermission } = useAdminAuth();
-  const { data: publicSettings } = usePublicSettings();
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
 
   const canReadSales = hasPermission('sale:read');
-  const canManageContent = hasPermission('content:write');
 
   const {
     data: stats,
@@ -347,18 +344,6 @@ export function AdminDashboardPage() {
           )}
         </div>
       </div>
-
-      {canManageContent && publicSettings && !publicSettings.heroImage?.url && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-status-warning/40 bg-status-warning/10 px-4 py-3 text-sm text-ink">
-          <div className="flex items-center gap-2.5">
-            <AlertTriangle className="h-4 w-4 shrink-0 text-status-warning" aria-hidden="true" />
-            <span>Upload hero photo in Admin → Content.</span>
-          </div>
-          <Button asChild size="sm" variant="outline">
-            <Link to="/admin/content">Go to Content</Link>
-          </Button>
-        </div>
-      )}
 
       {/* KPI Cards */}
       {statsLoading ? (

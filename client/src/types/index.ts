@@ -96,6 +96,57 @@ export interface ApprovedClaims {
   customerTestimonials?: boolean;
 }
 
+export type LogoDisplayMode = 'logo_only' | 'wordmark_only' | 'both';
+export type WebsiteTheme = 'default_red' | 'dark_premium' | 'light_modern' | 'sporty';
+
+export interface SectionVisibility {
+  headerLogo: boolean;
+  headerWordmark: boolean;
+  heroSection: boolean;
+  heroBackgroundImage: boolean;
+  heroTitle: boolean;
+  heroDescription: boolean;
+  heroCtaButtons: boolean;
+  trustStrip: boolean;
+  featuredVehicles: boolean;
+  categoriesSection: boolean;
+  recentVehicles: boolean;
+  whyChooseUs: boolean;
+  howItWorks: boolean;
+  aboutSection: boolean;
+  contactSection: boolean;
+  footerSection: boolean;
+}
+
+export interface MaintenanceMode {
+  enabled: boolean;
+  message: string;
+  updatedAt?: string | null;
+}
+
+export interface RoleDefinition {
+  _id: string;
+  name: string;
+  displayName: string;
+  description: string;
+  permissions: string[];
+  isSystem: boolean;
+  isDefaultLocked?: boolean;
+  assignedUsersCount: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface PermissionCatalogGroup {
+  module: string;
+  permissions: Array<{
+    key: string;
+    dotKey: string;
+    label: string;
+    description: string;
+  }>;
+}
+
 export interface WebsiteSettings {
   _id?: string;
   shopName: string;
@@ -104,6 +155,10 @@ export interface WebsiteSettings {
   heroCtaLabel?: string;
   heroCtaLink?: string;
   logo?: ImageAsset;
+  logoDisplayMode?: LogoDisplayMode;
+  theme?: WebsiteTheme;
+  sectionVisibility?: SectionVisibility;
+  maintenanceMode?: MaintenanceMode;
   heroImage?: ImageAsset;
   heroMobileImage?: ImageAsset;
   heroFocalPoint?: 'center' | 'top' | 'bottom' | 'left' | 'right';

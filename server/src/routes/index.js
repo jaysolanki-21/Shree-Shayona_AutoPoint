@@ -14,7 +14,6 @@ router.get('/health', (req, res) => {
   return sendResponse(res, {
     statusCode: dbReady ? 200 : 503,
     data: {
-      service: 'SSAP API',
       status: dbReady ? 'healthy' : 'degraded',
       database: dbReady ? 'connected' : 'disconnected',
       uptimeSeconds: Math.floor(process.uptime()),

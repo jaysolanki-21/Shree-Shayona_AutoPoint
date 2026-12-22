@@ -74,6 +74,34 @@ const updateSettingsSchema = z
     heroCtaLabel: z.string().trim().max(60),
     heroCtaLink: z.string().trim().max(200),
     logo: imageAssetSchema,
+    logoDisplayMode: z.enum(['logo_only', 'wordmark_only', 'both']),
+    theme: z.enum(['default_red', 'dark_premium', 'light_modern', 'sporty']),
+    sectionVisibility: z
+      .object({
+        headerLogo: z.boolean(),
+        headerWordmark: z.boolean(),
+        heroSection: z.boolean(),
+        heroBackgroundImage: z.boolean(),
+        heroTitle: z.boolean(),
+        heroDescription: z.boolean(),
+        heroCtaButtons: z.boolean(),
+        trustStrip: z.boolean(),
+        featuredVehicles: z.boolean(),
+        categoriesSection: z.boolean(),
+        recentVehicles: z.boolean(),
+        whyChooseUs: z.boolean(),
+        howItWorks: z.boolean(),
+        aboutSection: z.boolean(),
+        contactSection: z.boolean(),
+        footerSection: z.boolean(),
+      })
+      .partial(),
+    maintenanceMode: z
+      .object({
+        enabled: z.boolean(),
+        message: z.string().trim().min(5).max(400),
+      })
+      .partial(),
     heroImage: imageAssetSchema,
     heroMobileImage: imageAssetSchema,
     heroFocalPoint: z.enum(['center', 'top', 'bottom', 'left', 'right']),
@@ -140,6 +168,12 @@ const updateSettingsSchema = z
   })
   .partial();
 
+const updateMaintenanceSchema = z.object({
+  enabled: z.boolean().optional(),
+  message: z.string().trim().min(5, 'Maintenance message must be at least 5 characters').max(400).optional(),
+});
+
 module.exports = {
   updateSettingsSchema,
+  updateMaintenanceSchema,
 };

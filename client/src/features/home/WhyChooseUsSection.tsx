@@ -42,7 +42,7 @@ export function WhyChooseUsSection({ settings }: WhyChooseUsSectionProps) {
   ];
 
   return (
-    <section className="bg-charcoal text-white">
+    <section data-reveal="up" className="bg-charcoal text-white">
       <div className="mx-auto max-w-container px-4 py-14 sm:px-6">
         <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
           <div className="lg:col-span-4">
@@ -55,12 +55,16 @@ export function WhyChooseUsSection({ settings }: WhyChooseUsSectionProps) {
             </p>
           </div>
 
-          <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:col-span-8">
+          <div
+            data-reveal-stagger
+            className="grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:col-span-8"
+          >
             {items.map((item) => {
               const Icon = item.icon;
               return (
                 <div
                   key={item.title}
+                  data-reveal="up"
                   className="flex items-start gap-3.5 border-l-2 border-accent/60 pl-4"
                 >
                   <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-btn bg-white/10 text-accent">

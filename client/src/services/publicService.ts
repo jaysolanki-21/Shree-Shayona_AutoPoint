@@ -1,5 +1,4 @@
 import { apiClient } from './apiClient';
-import { API_BASE_URL } from '@/config/env';
 import type {
   ApiResponse,
   Brand,
@@ -91,7 +90,8 @@ export const publicService = {
 
   trackWhatsAppClick(payload: WhatsAppClickPayload): void {
     try {
-      const url = `${API_BASE_URL}/public/enquiries/whatsapp-click`;
+      const baseURL = import.meta.env.VITE_API_BASE_URL || '/api/v1';
+      const url = `${baseURL}/public/enquiries/whatsapp-click`;
       const body = JSON.stringify(payload);
       if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
         const blob = new Blob([body], { type: 'application/json' });
@@ -106,5 +106,25 @@ export const publicService = {
     } catch {
       // Never block WhatsApp navigation
     }
+  },
+
+  async downloadCataloguePdf(): Promise<void> {
+    const res = await apiClient.get('/public/vehicles/catalogue.pdf', {
+      responseType: 'blob',
+      timeout: 60000,
+    });
+    const blob = res.data instanceof Blob ? res.data : new Blob([res.data], { type: 'application/pdf' });
+    if (blob.size === 0) {
+      throw new Error('Generated PDF catalogue was empty. Please try again.');
+    }
+    const objectUrl = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = objectUrl;
+    link.download = 'Shree-Shayona-Auto-Point-Vehicle-Catalogue.pdf';
+    link.rel = 'noopener noreferrer';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 5000);
   },
 };

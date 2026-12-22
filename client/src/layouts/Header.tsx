@@ -65,6 +65,9 @@ export function Header({ settings }: HeaderProps) {
           variant="light"
           logoUrl={settings?.logo?.url}
           shopName={contact.shopName}
+          mode={settings?.logoDisplayMode || 'both'}
+          showLogo={settings?.sectionVisibility?.headerLogo ?? true}
+          showWordmark={settings?.sectionVisibility?.headerWordmark ?? true}
         />
 
         <nav className="hidden items-center gap-1 lg:flex" aria-label="Primary navigation">

@@ -37,10 +37,16 @@ export function HeroSection({ settings }: HeroSectionProps) {
     navigate(trimmed ? `/vehicles?search=${encodeURIComponent(trimmed)}` : '/vehicles');
   };
 
+  const visibility = settings?.sectionVisibility;
+  const showHeroBg = visibility?.heroBackgroundImage !== false;
+  const showHeroTitle = visibility?.heroTitle !== false;
+  const showHeroDesc = visibility?.heroDescription !== false;
+  const showHeroCtas = visibility?.heroCtaButtons !== false;
+
   const contact = resolveBusinessContact(settings);
   const desktopImageUrl = settings?.heroImage?.url?.trim() || '';
   const mobileImageUrl = settings?.heroMobileImage?.url?.trim() || desktopImageUrl;
-  const hasHeroPhoto = Boolean(desktopImageUrl) && !imgFailed;
+  const hasHeroPhoto = showHeroBg && Boolean(desktopImageUrl) && !imgFailed;
   const focalClass = FOCAL_CLASS_MAP[settings?.heroFocalPoint || 'center'] || 'object-center';
 
   const heroTitle = settings?.heroTitle?.trim() || 'Find Your Perfect Ride.';
@@ -106,13 +112,17 @@ export function HeroSection({ settings }: HeroSectionProps) {
               <span>Katargam, Surat • Operating Since 1996</span>
             </div>
 
-            <h1 className="mt-4 font-display text-5xl font-bold uppercase leading-[0.96] tracking-tight text-white sm:text-6xl">
-              {heroTitle}
-            </h1>
+            {showHeroTitle && (
+              <h1 className="mt-4 font-display text-5xl font-bold uppercase leading-[0.96] tracking-tight text-white sm:text-6xl">
+                {heroTitle}
+              </h1>
+            )}
 
-            <p className="mt-4 max-w-xl text-base leading-relaxed text-white/85 sm:text-lg">
-              {heroDescription}
-            </p>
+            {showHeroDesc && (
+              <p className="mt-4 max-w-xl text-base leading-relaxed text-white/85 sm:text-lg">
+                {heroDescription}
+              </p>
+            )}
 
             {/* Quick Vehicle Discovery Links */}
             <div className="mt-5 flex flex-wrap items-center gap-2">
@@ -160,30 +170,32 @@ export function HeroSection({ settings }: HeroSectionProps) {
             </form>
 
             {/* Primary CTAs */}
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <Button asChild size="lg">
-                <Link to={settings?.heroCtaLink || '/vehicles'}>
-                  {settings?.heroCtaLabel || 'Browse Inventory'}
-                  <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-                </Link>
-              </Button>
-              {contact.whatsappEnabled && (
-                <Button asChild variant="whatsapp" size="lg">
-                  <a
-                    href={buildWhatsAppUrl(
-                      contact.whatsapp,
-                      OFFICIAL_BUSINESS_INFO.generalWhatsappMessage
-                    )}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="WhatsApp Us on +91 80008 77000"
-                  >
-                    <WhatsAppIcon className="h-4 w-4 shrink-0" />
-                    WhatsApp Us
-                  </a>
+            {showHeroCtas && (
+              <div className="mt-6 flex flex-wrap items-center gap-3">
+                <Button asChild size="lg">
+                  <Link to={settings?.heroCtaLink || '/vehicles'}>
+                    {settings?.heroCtaLabel || 'Browse Inventory'}
+                    <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  </Link>
                 </Button>
-              )}
-            </div>
+                {contact.whatsappEnabled && (
+                  <Button asChild variant="whatsapp" size="lg">
+                    <a
+                      href={buildWhatsAppUrl(
+                        contact.whatsapp,
+                        OFFICIAL_BUSINESS_INFO.generalWhatsappMessage
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="WhatsApp Us on +91 80008 77000"
+                    >
+                      <WhatsAppIcon className="h-4 w-4 shrink-0" />
+                      WhatsApp Us
+                    </a>
+                  </Button>
+                )}
+              </div>
+            )}
           </motion.div>
 
           {/* Right Panel: Brand Wordmark Showcase + Direct Showroom Standards */}

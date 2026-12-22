@@ -2,6 +2,7 @@ const WebsiteSettings = require('../models/WebsiteSettings');
 const { isImageKitConfigured } = require('../config/imagekit');
 const env = require('../config/env');
 const ApiError = require('../utils/ApiError');
+const { checkUserPermission } = require('../middleware/rbac');
 const { logAudit } = require('./auditService');
 const cache = require('../utils/cache');
 
@@ -14,6 +15,9 @@ const CMS_FIELDS = [
   'heroCtaLabel',
   'heroCtaLink',
   'logo',
+  'logoDisplayMode',
+  'theme',
+  'sectionVisibility',
   'heroImage',
   'heroMobileImage',
   'heroFocalPoint',
@@ -104,6 +108,26 @@ const getAdminSettings = async () => {
 
 const applyNestedMerge = (existing, payload) => {
   const next = { ...payload };
+  if (next.sectionVisibility) {
+    next.sectionVisibility = {
+      ...(existing.sectionVisibility?.toObject ? existing.sectionVisibility.toObject() : existing.sectionVisibility || {}),
+      ...next.sectionVisibility,
+    };
+    if (next.sectionVisibility.heroSection !== undefined && next.heroIsActive === undefined) {
+      next.heroIsActive = next.sectionVisibility.heroSection;
+    }
+  } else if (next.heroIsActive !== undefined) {
+    next.sectionVisibility = {
+      ...(existing.sectionVisibility?.toObject ? existing.sectionVisibility.toObject() : existing.sectionVisibility || {}),
+      heroSection: next.heroIsActive,
+    };
+  }
+  if (next.maintenanceMode) {
+    next.maintenanceMode = {
+      ...(existing.maintenanceMode?.toObject ? existing.maintenanceMode.toObject() : existing.maintenanceMode || {}),
+      ...next.maintenanceMode,
+    };
+  }
   if (next.aboutContent) {
     next.aboutContent = {
       ...(existing.aboutContent ? existing.aboutContent.toObject() : {}),
@@ -143,14 +167,49 @@ const applyNestedMerge = (existing, payload) => {
   return next;
 };
 
-const updateSettings = async (payload, actorId, req) => {
+const assertMaintenancePermissions = (user, existing, maintenancePayload) => {
+  if (!maintenancePayload || !user) return;
+  const currentEnabled = Boolean(existing.maintenanceMode?.enabled);
+  if (
+    typeof maintenancePayload.enabled === 'boolean' &&
+    maintenancePayload.enabled !== currentEnabled
+  ) {
+    if (maintenancePayload.enabled && !checkUserPermission(user, 'maintenance.enable')) {
+      throw new ApiError(403, 'You do not have permission to enable maintenance mode');
+    }
+    if (!maintenancePayload.enabled && !checkUserPermission(user, 'maintenance.disable')) {
+      throw new ApiError(403, 'You do not have permission to disable maintenance mode');
+    }
+  }
+  if (
+    maintenancePayload.message !== undefined &&
+    maintenancePayload.message !== existing.maintenanceMode?.message &&
+    !checkUserPermission(user, 'maintenance.edit_message')
+  ) {
+    throw new ApiError(403, 'You do not have permission to edit the maintenance message');
+  }
+};
+
+const updateSettings = async (payload, actorUser, req) => {
+  const actorId = typeof actorUser === 'object' ? actorUser.id || actorUser._id : actorUser;
   const existing = await WebsiteSettings.findOneAndUpdate(
     { singletonKey: 'main' },
     { $setOnInsert: { singletonKey: 'main' } },
     { new: true, upsert: true, setDefaultsOnInsert: true }
   );
 
+  if (payload.maintenanceMode && typeof actorUser === 'object') {
+    assertMaintenancePermissions(actorUser, existing, payload.maintenanceMode);
+  }
+
   const merged = applyNestedMerge(existing, payload);
+  if (payload.maintenanceMode) {
+    merged.maintenanceMode = {
+      ...merged.maintenanceMode,
+      updatedAt: new Date(),
+      updatedBy: actorId,
+    };
+  }
   Object.assign(existing, merged, { updatedBy: actorId });
   await existing.save();
   cache.del(SETTINGS_CACHE_KEY);
@@ -168,6 +227,56 @@ const updateSettings = async (payload, actorId, req) => {
     ...existing.toObject(),
     imagekitConfigured: isImageKitConfigured(),
   };
+};
+
+const updateMaintenanceMode = async (payload, user, req) => {
+  const actorId = user.id || user._id;
+  const existing = await WebsiteSettings.findOneAndUpdate(
+    { singletonKey: 'main' },
+    { $setOnInsert: { singletonKey: 'main' } },
+    { new: true, upsert: true, setDefaultsOnInsert: true }
+  );
+
+  assertMaintenancePermissions(user, existing, payload);
+
+  const prev = {
+    enabled: Boolean(existing.maintenanceMode?.enabled),
+    message: existing.maintenanceMode?.message || '',
+  };
+
+  existing.maintenanceMode = {
+    enabled:
+      typeof payload.enabled === 'boolean' ? payload.enabled : prev.enabled,
+    message:
+      payload.message !== undefined ? payload.message : prev.message,
+    updatedAt: new Date(),
+    updatedBy: actorId,
+  };
+  existing.updatedBy = actorId;
+  await existing.save();
+  cache.del(SETTINGS_CACHE_KEY);
+
+  const action =
+    prev.enabled !== existing.maintenanceMode.enabled
+      ? existing.maintenanceMode.enabled
+        ? 'MAINTENANCE_MODE_ENABLED'
+        : 'MAINTENANCE_MODE_DISABLED'
+      : 'MAINTENANCE_MESSAGE_UPDATED';
+
+  await logAudit({
+    actor: actorId,
+    action,
+    entity: 'WebsiteSettings',
+    entityId: existing._id,
+    beforeSummary: prev,
+    afterSummary: {
+      enabled: existing.maintenanceMode.enabled,
+      message: existing.maintenanceMode.message,
+    },
+    req,
+  });
+
+  return existing.maintenanceMode;
 };
 
 // CMS Draft/Publish workflow
@@ -198,6 +307,9 @@ const saveCmsDraft = async (payload, actorId, req) => {
   const nextDraft = {
     ...baseDraft,
     ...incoming,
+    ...(incoming.sectionVisibility
+      ? { sectionVisibility: { ...(baseDraft.sectionVisibility || {}), ...incoming.sectionVisibility } }
+      : {}),
     ...(incoming.aboutContent
       ? { aboutContent: { ...(baseDraft.aboutContent || {}), ...incoming.aboutContent } }
       : {}),
@@ -306,6 +418,7 @@ module.exports = {
   getPublicSettings,
   getAdminSettings,
   updateSettings,
+  updateMaintenanceMode,
   getCmsState,
   saveCmsDraft,
   publishCms,

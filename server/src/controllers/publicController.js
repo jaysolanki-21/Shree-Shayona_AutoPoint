@@ -5,6 +5,7 @@ const settingsService = require('../services/settingsService');
 const catalogService = require('../services/catalogService');
 const vehicleService = require('../services/vehicleService');
 const enquiryService = require('../services/enquiryService');
+const cataloguePdfService = require('../services/cataloguePdfService');
 
 const getSettings = asyncHandler(async (req, res) => {
   const settings = await settingsService.getPublicSettings();
@@ -214,6 +215,16 @@ const submitEnquiry = asyncHandler(async (req, res) => {
   return respondEnquiry(res, result);
 });
 
+const getVehiclesCataloguePdf = asyncHandler(async (req, res) => {
+  const buffer = await cataloguePdfService.generateVehicleCataloguePdf();
+  const filename = 'Shree-Shayona-Auto-Point-Vehicle-Catalogue.pdf';
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+  res.setHeader('Content-Length', String(buffer.length));
+  res.setHeader('Cache-Control', 'no-store');
+  res.send(buffer);
+});
+
 module.exports = {
   getSettings,
   getBrands,
@@ -222,6 +233,7 @@ module.exports = {
   getVehicleBySlug,
   getSimilarVehicles,
   getVehiclesBatch,
+  getVehiclesCataloguePdf,
   getSitemap,
   getRobotsTxt,
   getSeoMeta,

@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -14,6 +15,7 @@ import {
   Save,
   ShieldCheck,
   Store,
+  Wrench,
 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
@@ -22,6 +24,7 @@ import { Input } from '@/components/ui/Input';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Textarea } from '@/components/ui/Textarea';
 import { useToast } from '@/components/ui/Toast';
+import { useAdminAuth } from '@/features/admin/AdminAuthContext';
 import { adminService } from '@/services/adminService';
 import type { WebsiteSettings } from '@/types';
 
@@ -99,7 +102,18 @@ const CONTACT_TOGGLES: ReadonlyArray<{
 
 export function AdminSettingsPage() {
   const { showToast } = useToast();
+  const { hasPermission } = useAdminAuth();
   const queryClient = useQueryClient();
+
+  const canEnableMaintenance = hasPermission('maintenance.enable');
+  const canDisableMaintenance = hasPermission('maintenance.disable');
+  const canEditMaintenanceMsg = hasPermission('maintenance.edit_message');
+  const canManageRoles = hasPermission(['roles.manage', 'permissions.manage']);
+
+  const [maintenanceEnabled, setMaintenanceEnabled] = useState(false);
+  const [maintenanceMessage, setMaintenanceMessage] = useState(
+    'Our website is currently undergoing scheduled maintenance. Please call or WhatsApp our showroom directly for vehicle enquiries.'
+  );
 
   const { data: settings, isLoading } = useQuery({
     queryKey: ['admin', 'settings'],
@@ -120,6 +134,10 @@ export function AdminSettingsPage() {
         notificationPrefs?: { emailOnEnquiry?: boolean; soundEnabled?: boolean };
         securityPrefs?: { maxLoginAttempts?: number; lockMinutes?: number };
       };
+      setMaintenanceEnabled(Boolean(s.maintenanceMode?.enabled));
+      if (s.maintenanceMode?.message) {
+        setMaintenanceMessage(s.maintenanceMode.message);
+      }
       reset({
         shopName: s.shopName || '',
         phone: s.phone || '',
@@ -174,6 +192,24 @@ export function AdminSettingsPage() {
       queryClient.invalidateQueries({ queryKey: ['admin', 'settings'] });
       queryClient.invalidateQueries({ queryKey: ['public', 'settings'] });
       showToast('Dealership settings saved and published', 'success');
+    },
+    onError: (err: Error) => showToast(err.message, 'error'),
+  });
+
+  const maintenanceMut = useMutation({
+    mutationFn: (payload: { enabled: boolean; message?: string }) =>
+      adminService.updateMaintenanceMode(payload),
+    onSuccess: (updated) => {
+      setMaintenanceEnabled(Boolean(updated.enabled));
+      if (updated.message) setMaintenanceMessage(updated.message);
+      queryClient.invalidateQueries({ queryKey: ['admin', 'settings'] });
+      queryClient.invalidateQueries({ queryKey: ['public', 'settings'] });
+      showToast(
+        updated.enabled
+          ? 'Maintenance Mode enabled for public website'
+          : 'Website is now live to the public',
+        'success'
+      );
     },
     onError: (err: Error) => showToast(err.message, 'error'),
   });
@@ -640,8 +676,107 @@ export function AdminSettingsPage() {
                 <p className="mt-1.5 text-xs text-muted">Allowed range: 5 to 60 minutes</p>
               </div>
             </div>
+
+            {canManageRoles && (
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-btn border border-border bg-canvas/60 p-3.5">
+                <div>
+                  <p className="text-sm font-semibold text-ink">Roles &amp; Permissions Matrix</p>
+                  <p className="text-xs text-muted">
+                    Configure custom showroom roles and granular module permissions.
+                  </p>
+                </div>
+                <Button asChild size="sm" variant="outline">
+                  <Link to="/admin/settings/roles">Manage Roles &amp; Permissions</Link>
+                </Button>
+              </div>
+            )}
           </Card>
         </div>
+
+        {/* Row 5: Website Maintenance Mode */}
+        {(canEnableMaintenance || canDisableMaintenance || canEditMaintenanceMsg) && (
+          <Card className="space-y-4 border-amber-300/60 p-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3.5">
+              <div className="flex items-center gap-2.5">
+                <Wrench className="h-5 w-5 shrink-0 text-amber-600" aria-hidden="true" />
+                <div>
+                  <h2 className="font-display text-xl font-bold uppercase tracking-tight text-ink">
+                    Website Maintenance Mode
+                  </h2>
+                  <p className="text-xs text-muted">
+                    Temporarily pause public showroom browsing and public APIs while displaying a maintenance notice. Admin portal remains accessible.
+                  </p>
+                </div>
+              </div>
+              <Badge variant={maintenanceEnabled ? 'warning' : 'available'}>
+                {maintenanceEnabled ? 'Maintenance Mode Active' : 'Public Site Online'}
+              </Badge>
+            </div>
+
+            <div className="grid gap-4 lg:grid-cols-12">
+              <div className="lg:col-span-5">
+                <label className="flex cursor-pointer items-start gap-3 rounded-btn border border-border bg-canvas/60 p-4">
+                  <input
+                    type="checkbox"
+                    checked={maintenanceEnabled}
+                    disabled={
+                      maintenanceEnabled ? !canDisableMaintenance : !canEnableMaintenance
+                    }
+                    onChange={(e) => setMaintenanceEnabled(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 accent-[#E5391F]"
+                  />
+                  <div>
+                    <span className="block text-sm font-semibold text-ink">
+                      {maintenanceEnabled
+                        ? 'Maintenance Mode Enabled'
+                        : 'Enable Maintenance Mode'}
+                    </span>
+                    <span className="mt-0.5 block text-xs text-muted">
+                      Super Admin (and roles with maintenance.bypass) can still preview the live site.
+                    </span>
+                  </div>
+                </label>
+              </div>
+
+              <div className="space-y-2 lg:col-span-7">
+                <label
+                  htmlFor="maintenance-custom-message"
+                  className="block text-xs font-semibold text-ink"
+                >
+                  Custom Maintenance Banner Message
+                </label>
+                <Textarea
+                  id="maintenance-custom-message"
+                  rows={3}
+                  disabled={!canEditMaintenanceMsg}
+                  value={maintenanceMessage}
+                  onChange={(e) => setMaintenanceMessage(e.target.value)}
+                  placeholder="Enter message shown to visitors during maintenance..."
+                />
+                <div className="flex justify-end">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="dark"
+                    disabled={maintenanceMut.isPending}
+                    onClick={() =>
+                      maintenanceMut.mutate({
+                        enabled: maintenanceEnabled,
+                        message: maintenanceMessage.trim(),
+                      })
+                    }
+                  >
+                    {maintenanceMut.isPending
+                      ? 'Applying...'
+                      : maintenanceEnabled
+                      ? 'Apply Maintenance Mode'
+                      : 'Save Maintenance Settings'}
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </Card>
+        )}
 
         {/* Save Settings Action Bar */}
         <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">

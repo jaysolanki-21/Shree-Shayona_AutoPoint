@@ -12,11 +12,22 @@ const getAdminSettings = asyncHandler(async (req, res) => {
 });
 
 const updateSettings = asyncHandler(async (req, res) => {
-  const settings = await settingsService.updateSettings(req.body, req.user.id, req);
+  const settings = await settingsService.updateSettings(req.body, req.user, req);
   return sendResponse(res, {
     statusCode: 200,
     data: settings,
     message: 'Website settings updated successfully',
+  });
+});
+
+const updateMaintenance = asyncHandler(async (req, res) => {
+  const maintenanceMode = await settingsService.updateMaintenanceMode(req.body, req.user, req);
+  return sendResponse(res, {
+    statusCode: 200,
+    data: maintenanceMode,
+    message: maintenanceMode.enabled
+      ? 'Maintenance mode enabled'
+      : 'Maintenance mode disabled',
   });
 });
 
@@ -59,6 +70,7 @@ const restoreContent = asyncHandler(async (req, res) => {
 module.exports = {
   getAdminSettings,
   updateSettings,
+  updateMaintenance,
   getContentState,
   saveContentDraft,
   publishContent,

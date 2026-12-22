@@ -4,7 +4,7 @@ const Vehicle = require('../models/Vehicle');
 const Enquiry = require('../models/Enquiry');
 const Counter = require('../models/Counter');
 const ApiError = require('../utils/ApiError');
-const { hasPermission } = require('../config/permissions');
+const { checkUserPermission } = require('../middleware/rbac');
 const { createNotification } = require('./notificationService');
 const { logAudit } = require('./auditService');
 const {
@@ -230,7 +230,6 @@ const runWithOptionalTransaction = async (fn) => {
 
 const recordSale = async (payload, user, io, req) => {
   const actorId = user._id || user.id || user;
-  const actorRole = user.role || 'admin';
 
   if (!(payload.finalPrice > 0)) {
     throw new ApiError(400, 'Final selling price must be greater than zero');
@@ -262,7 +261,7 @@ const recordSale = async (payload, user, io, req) => {
       if (!linkedEnquiry) {
         throw new ApiError(404, 'Linked enquiry not found');
       }
-      if (!hasPermission(actorRole, 'enquiry:read') && String(linkedEnquiry.assignedTo) !== String(actorId)) {
+      if (!checkUserPermission(user, 'enquiry:read') && String(linkedEnquiry.assignedTo) !== String(actorId)) {
         throw new ApiError(403, 'You do not have access to link this enquiry');
       }
       if (

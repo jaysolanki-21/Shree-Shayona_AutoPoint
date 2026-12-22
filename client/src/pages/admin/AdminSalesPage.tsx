@@ -23,6 +23,7 @@ import {
 } from '@/components/ui/Dialog';
 import { useToast } from '@/components/ui/Toast';
 import { useAdminAuth } from '@/features/admin/AdminAuthContext';
+import { AdminPaginationBar } from '@/components/admin/AdminPaginationBar';
 import { adminService, type AdminSale } from '@/services/adminService';
 import { SaleFormDialog } from '@/features/admin/components/SaleFormDialog';
 import {
@@ -40,6 +41,7 @@ export function AdminSalesPage() {
   const [paymentMethod, setPaymentMethod] = useState(searchParams.get('paymentMethod') || '');
   const [sort, setSort] = useState(searchParams.get('sort') || 'newest');
   const [page, setPage] = useState(Number(searchParams.get('page')) || 1);
+  const [limit, setLimit] = useState(20);
   const [saleModalOpen, setSaleModalOpen] = useState(false);
   const [detailSale, setDetailSale] = useState<AdminSale | null>(null);
   const [reverseTarget, setReverseTarget] = useState<AdminSale | null>(null);
@@ -62,11 +64,11 @@ export function AdminSalesPage() {
   }, [searchParams, canWrite]);
 
   const { data, isLoading } = useQuery({
-    queryKey: ['admin', 'sales', { page, search, from, to, paymentMethod, sort }],
+    queryKey: ['admin', 'sales', { page, limit, search, from, to, paymentMethod, sort }],
     queryFn: () =>
       adminService.listSales({
         page,
-        limit: 20,
+        limit,
         search: search.trim() || undefined,
         from: from || undefined,
         to: to || undefined,
@@ -364,30 +366,19 @@ export function AdminSalesPage() {
         ))}
       </div>
 
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between pt-2 text-sm text-muted">
-          <span className="tabular-nums">
-            Page {page} of {totalPages}
-          </span>
-          <div className="flex gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => p - 1)}
-            >
-              Previous
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={page >= totalPages}
-              onClick={() => setPage((p) => p + 1)}
-            >
-              Next
-            </Button>
-          </div>
-        </div>
+      {(data?.meta?.total ?? sales.length) > 0 && (
+        <AdminPaginationBar
+          page={page}
+          limit={limit}
+          total={data?.meta?.total ?? sales.length}
+          totalPages={totalPages}
+          itemLabel="sales"
+          onPageChange={(nextPage) => setPage(nextPage)}
+          onLimitChange={(nextLimit) => {
+            setLimit(nextLimit);
+            setPage(1);
+          }}
+        />
       )}
 
       {/* Record Sale Modal */}

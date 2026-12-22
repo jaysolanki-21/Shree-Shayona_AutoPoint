@@ -59,7 +59,7 @@ export function ContactPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-container px-4 py-12 sm:px-6">
+      <section data-reveal="up" className="mx-auto max-w-container px-4 py-12 sm:px-6">
         <div className="grid gap-8 lg:grid-cols-12">
           <div className="space-y-5 lg:col-span-5">
             <Card className="p-6">

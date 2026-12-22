@@ -1,6 +1,7 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { KeyRound, Plus, Shield, UserCheck, UserX } from 'lucide-react';
+import { KeyRound, Plus, Shield, ShieldCheck, UserCheck, UserX } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -17,7 +18,7 @@ import { adminService, type AdminUser } from '@/services/adminService';
 import { formatDateTimeIST } from '@/utils/formatters';
 
 export function AdminUsersPage() {
-  const { user: currentUser } = useAdminAuth();
+  const { user: currentUser, hasPermission } = useAdminAuth();
   const { showToast } = useToast();
   const queryClient = useQueryClient();
 
@@ -29,13 +30,31 @@ export function AdminUsersPage() {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState<'super_admin' | 'admin' | 'staff'>('staff');
+  const [role, setRole] = useState<string>('staff');
   const [newPassword, setNewPassword] = useState('');
 
   const { data: users = [], isLoading } = useQuery({
     queryKey: ['admin', 'users'],
     queryFn: adminService.listUsers,
   });
+
+  const canListRoles = hasPermission(['roles.manage', 'permissions.manage']);
+  const { data: rolesData } = useQuery({
+    queryKey: ['admin', 'roles'],
+    queryFn: adminService.listRoles,
+    enabled: canListRoles,
+  });
+
+  const roleOptions =
+    rolesData?.roles && rolesData.roles.length > 0
+      ? rolesData.roles.map((r) => ({ value: r.name, label: r.displayName }))
+      : [
+          { value: 'staff', label: 'Staff' },
+          { value: 'viewer', label: 'Viewer' },
+          { value: 'manager', label: 'Manager' },
+          { value: 'admin', label: 'Admin' },
+          { value: 'super_admin', label: 'Super Admin' },
+        ];
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['admin', 'users'] });
 
@@ -157,10 +176,15 @@ export function AdminUsersPage() {
                     </p>
                   </td>
                   <td className="p-3.5">
-                    <Badge variant={u.role === 'super_admin' ? 'accent' : 'neutral'}>
-                      <Shield className="h-3 w-3" />
-                      {u.role}
-                    </Badge>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Badge variant={u.role === 'super_admin' ? 'accent' : 'neutral'}>
+                        <Shield className="h-3 w-3" />
+                        {u.role}
+                      </Badge>
+                      {u.hasCustomPermissions && (
+                        <Badge variant="warning">Custom Permissions</Badge>
+                      )}
+                    </div>
                   </td>
                   <td className="p-3.5">
                     <Badge variant={u.isActive ? 'available' : 'sold'}>
@@ -172,6 +196,16 @@ export function AdminUsersPage() {
                   </td>
                   <td className="p-3.5">
                     <div className="flex justify-end gap-2">
+                      {hasPermission('permissions.manage') &&
+                        u.role !== 'super_admin' &&
+                        u.id !== currentUser?.id && (
+                          <Button asChild size="sm" variant="outline">
+                            <Link to={`/admin/settings/roles?tab=users&userId=${u.id}`}>
+                              <ShieldCheck className="h-3.5 w-3.5 text-accent" />
+                              Permissions
+                            </Link>
+                          </Button>
+                        )}
                       <Button size="sm" variant="outline" onClick={() => openEdit(u)}>
                         Edit
                       </Button>
@@ -245,12 +279,14 @@ export function AdminUsersPage() {
               <label className="mb-1 block text-xs font-semibold text-ink">Role</label>
               <select
                 value={role}
-                onChange={(e) => setRole(e.target.value as typeof role)}
+                onChange={(e) => setRole(e.target.value)}
                 className="min-h-[44px] w-full rounded-btn border border-border bg-surface px-3 text-sm"
               >
-                <option value="staff">Staff (Assigned enquiries only)</option>
-                <option value="admin">Admin (Vehicles, Enquiries, CMS, Sales)</option>
-                <option value="super_admin">Super Admin (Full access)</option>
+                {roleOptions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
               </select>
             </div>
             <div>
@@ -301,12 +337,14 @@ export function AdminUsersPage() {
               <label className="mb-1 block text-xs font-semibold text-ink">Role</label>
               <select
                 value={role}
-                onChange={(e) => setRole(e.target.value as typeof role)}
+                onChange={(e) => setRole(e.target.value)}
                 className="min-h-[44px] w-full rounded-btn border border-border bg-surface px-3 text-sm"
               >
-                <option value="staff">Staff</option>
-                <option value="admin">Admin</option>
-                <option value="super_admin">Super Admin</option>
+                {roleOptions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
               </select>
             </div>
             <div className="flex justify-end gap-2">

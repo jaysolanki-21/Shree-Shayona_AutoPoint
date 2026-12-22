@@ -4,6 +4,7 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const env = require('../config/env');
 const { getPermissionsForRole } = require('../config/permissions');
+const { getEffectivePermissionsForUser } = require('./roleService');
 const ApiError = require('../utils/ApiError');
 const { logAudit } = require('./auditService');
 
@@ -53,7 +54,7 @@ const decodeExpiryDate = (token) => {
   return new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 };
 
-const formatUserProfile = (user) => ({
+const formatUserProfile = (user, resolvedPermissions = null) => ({
   id: user._id.toString(),
   name: user.name,
   email: user.email,
@@ -61,7 +62,14 @@ const formatUserProfile = (user) => ({
   role: user.role,
   isActive: user.isActive,
   lastLoginAt: user.lastLoginAt,
-  permissions: getPermissionsForRole(user.role),
+  hasCustomPermissions: Boolean(user.role !== 'super_admin' && user.hasCustomPermissions),
+  customPermissions:
+    user.role !== 'super_admin' && user.hasCustomPermissions
+      ? user.customPermissions || []
+      : [],
+  permissions: Array.isArray(resolvedPermissions)
+    ? resolvedPermissions
+    : getPermissionsForRole(user.role),
 });
 
 const login = async ({ email, password, req }) => {
@@ -148,10 +156,12 @@ const login = async ({ email, password, req }) => {
     req,
   });
 
+  const resolvedPermissions = await getEffectivePermissionsForUser(user);
+
   return {
     accessToken,
     refreshToken,
-    user: formatUserProfile(user),
+    user: formatUserProfile(user, resolvedPermissions),
   };
 };
 
@@ -193,10 +203,11 @@ const refreshSession = async ({ refreshToken, req }) => {
     if (existingIndex === -1) {
       const cached = recentRotationCache.get(graceKey);
       if (cached && Date.now() - cached.ts <= REFRESH_CONCURRENCY_GRACE_MS) {
+        const resolvedPermissions = await getEffectivePermissionsForUser(user);
         return {
           accessToken: signAccessToken(user),
           refreshToken: cached.refreshToken,
-          user: formatUserProfile(user),
+          user: formatUserProfile(user, resolvedPermissions),
         };
       }
 
@@ -227,10 +238,12 @@ const refreshSession = async ({ refreshToken, req }) => {
       ts: Date.now(),
     });
 
+    const resolvedPermissions = await getEffectivePermissionsForUser(user);
+
     return {
       accessToken: newAccessToken,
       refreshToken: newRefreshToken,
-      user: formatUserProfile(user),
+      user: formatUserProfile(user, resolvedPermissions),
     };
   })();
 
@@ -312,7 +325,8 @@ const getCurrentUser = async (userId) => {
   if (!user) {
     throw new ApiError(404, 'User not found');
   }
-  return formatUserProfile(user);
+  const resolvedPermissions = await getEffectivePermissionsForUser(user);
+  return formatUserProfile(user, resolvedPermissions);
 };
 
 const updateOwnProfile = async ({ userId, name, phone, req }) => {
@@ -332,7 +346,8 @@ const updateOwnProfile = async ({ userId, name, phone, req }) => {
     req,
   });
 
-  return formatUserProfile(user);
+  const resolvedPermissions = await getEffectivePermissionsForUser(user);
+  return formatUserProfile(user, resolvedPermissions);
 };
 
 module.exports = {

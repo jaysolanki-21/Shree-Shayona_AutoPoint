@@ -64,7 +64,7 @@ export function AboutPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-container px-4 py-14 sm:px-6">
+      <section data-reveal="up" className="mx-auto max-w-container px-4 py-14 sm:px-6">
         <div className="grid gap-10 lg:grid-cols-12">
           <div className="space-y-5 lg:col-span-7">
             <h2 className="font-display text-3xl font-bold uppercase tracking-tight text-ink">

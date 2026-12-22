@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/Dialog';
 import { useToast } from '@/components/ui/Toast';
 import { useAdminAuth } from '@/features/admin/AdminAuthContext';
+import { AdminPaginationBar } from '@/components/admin/AdminPaginationBar';
 import { adminService, type AdminEnquiry } from '@/services/adminService';
 import {
   buildWhatsAppUrl,
@@ -112,6 +113,8 @@ export function AdminEnquiriesPage() {
   const toDate = searchParams.get('to') || '';
   const sort = searchParams.get('sort') || 'newest';
   const page = Math.max(1, Number(searchParams.get('page')) || 1);
+  const rawLimit = Number(searchParams.get('limit')) || 20;
+  const limit = [10, 20, 50, 100].includes(rawLimit) ? rawLimit : 20;
 
   const [searchInput, setSearchInput] = useState(searchParams.get('search') || '');
   const [selectedId, setSelectedId] = useState<string | null>(searchParams.get('id'));
@@ -155,7 +158,7 @@ export function AdminEnquiriesPage() {
 
   const queryParams = {
     page: viewMode === 'kanban' ? 1 : page,
-    limit: viewMode === 'kanban' ? 100 : 20,
+    limit: viewMode === 'kanban' ? 100 : limit,
     type: typeFilter || undefined,
     status: statusFilter || undefined,
     assignedTo: assignedToFilter || undefined,
@@ -917,30 +920,18 @@ export function AdminEnquiriesPage() {
         </>
       )}
 
-      {viewMode === 'table' && totalPages > 1 && (
-        <div className="flex items-center justify-between pt-2 text-sm text-muted">
-          <span className="tabular-nums">
-            Page {page} of {totalPages}
-          </span>
-          <div className="flex gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={page <= 1}
-              onClick={() => updateParams({ page: String(page - 1) }, false)}
-            >
-              Previous
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={page >= totalPages}
-              onClick={() => updateParams({ page: String(page + 1) }, false)}
-            >
-              Next
-            </Button>
-          </div>
-        </div>
+      {viewMode === 'table' && totalRecords > 0 && (
+        <AdminPaginationBar
+          page={page}
+          limit={limit}
+          total={totalRecords}
+          totalPages={totalPages}
+          itemLabel="enquiries"
+          onPageChange={(nextPage) => updateParams({ page: String(nextPage) }, false)}
+          onLimitChange={(nextLimit) =>
+            updateParams({ limit: String(nextLimit), page: '1' }, false)
+          }
+        />
       )}
 
       {/* Quick Detail Dialog */}

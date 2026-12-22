@@ -61,6 +61,29 @@ const resetUserPassword = asyncHandler(async (req, res) => {
   });
 });
 
+const updateUserPermissions = asyncHandler(async (req, res) => {
+  const user = await userService.updateUserPermissions(
+    req.params.id,
+    req.body.permissions,
+    req.user.id,
+    req
+  );
+  return sendResponse(res, {
+    statusCode: 200,
+    data: user,
+    message: 'Individual user permissions updated successfully',
+  });
+});
+
+const resetUserPermissions = asyncHandler(async (req, res) => {
+  const user = await userService.resetUserPermissions(req.params.id, req.user.id, req);
+  return sendResponse(res, {
+    statusCode: 200,
+    data: user,
+    message: 'User permissions reset to role defaults',
+  });
+});
+
 module.exports = {
   listUsers,
   getUser,
@@ -68,4 +91,6 @@ module.exports = {
   updateUser,
   updateUserStatus,
   resetUserPassword,
+  updateUserPermissions,
+  resetUserPermissions,
 };

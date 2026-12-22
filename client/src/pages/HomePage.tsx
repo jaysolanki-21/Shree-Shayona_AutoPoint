@@ -60,6 +60,9 @@ export function HomePage() {
     ];
   }, [shopName, contact.address, contact.phone, ogImage]);
 
+  const visibility = settings?.sectionVisibility;
+  const show = (key: keyof NonNullable<typeof visibility>) => visibility?.[key] !== false;
+
   return (
     <>
       <SeoHead
@@ -69,14 +72,16 @@ export function HomePage() {
         ogImage={ogImage}
         jsonLd={jsonLd}
       />
-      <HeroSection settings={settings} />
-      <ShowroomTrustStrip />
-      <FeaturedVehiclesSection />
-      <CategoryBrowseSection />
-      <RecentVehiclesSection />
-      <WhyChooseUsSection settings={settings} />
-      <HowItWorksSection settings={settings} />
-      <ShowroomIntroSection settings={settings} />
+      {show('heroSection') && <HeroSection settings={settings} />}
+      {show('trustStrip') && <ShowroomTrustStrip />}
+      {show('featuredVehicles') && <FeaturedVehiclesSection />}
+      {show('categoriesSection') && <CategoryBrowseSection />}
+      {show('recentVehicles') && <RecentVehiclesSection />}
+      {show('whyChooseUs') && <WhyChooseUsSection settings={settings} />}
+      {show('howItWorks') && <HowItWorksSection settings={settings} />}
+      {(show('aboutSection') || show('contactSection')) && (
+        <ShowroomIntroSection settings={settings} />
+      )}
     </>
   );
 }

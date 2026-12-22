@@ -1,7 +1,7 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const env = require('../config/env');
-const { getPermissionsForRole } = require('../config/permissions');
+const { getEffectivePermissionsForUser } = require('../services/roleService');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 
@@ -33,6 +33,8 @@ const authenticate = asyncHandler(async (req, res, next) => {
     }
   }
 
+  const effectivePermissions = await getEffectivePermissionsForUser(user);
+
   req.user = {
     id: user._id.toString(),
     _id: user._id,
@@ -40,7 +42,7 @@ const authenticate = asyncHandler(async (req, res, next) => {
     email: user.email,
     phone: user.phone,
     role: user.role,
-    permissions: getPermissionsForRole(user.role),
+    permissions: effectivePermissions,
   };
 
   next();

@@ -6,6 +6,7 @@ mongoose.set('strictQuery', true);
 let listenersRegistered = false;
 let hasConnectedOnce = false;
 let isIntentionalDisconnect = false;
+let connectionPromise = null;
 
 const redactMongoUri = (uri) => {
   if (!uri || typeof uri !== 'string') return '(empty)';
@@ -152,18 +153,29 @@ const connectDB = async (uri = env.mongodbUri) => {
     return mongoose;
   }
 
-  const conn = await mongoose.connect(validUri, {
-    autoIndex: !env.isProduction,
-    family: 4,
-    serverSelectionTimeoutMS: env.isTest ? 10000 : 30000,
-    connectTimeoutMS: 20000,
-    socketTimeoutMS: 45000,
-  });
-  return conn;
+  // Deduplicate concurrent in-flight connection attempts so mongoose.connect runs only once
+  if (connectionPromise) {
+    return connectionPromise;
+  }
+
+  connectionPromise = mongoose
+    .connect(validUri, {
+      autoIndex: !env.isProduction,
+      family: 4,
+      serverSelectionTimeoutMS: env.isTest ? 10000 : 30000,
+      connectTimeoutMS: 20000,
+      socketTimeoutMS: 45000,
+    })
+    .finally(() => {
+      connectionPromise = null;
+    });
+
+  return connectionPromise;
 };
 
 const disconnectDB = async () => {
   isIntentionalDisconnect = true;
+  connectionPromise = null;
   if (mongoose.connection.readyState !== 0) {
     await mongoose.disconnect();
   }

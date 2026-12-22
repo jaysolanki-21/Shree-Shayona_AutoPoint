@@ -3,6 +3,9 @@ import type {
   ApiResponse,
   Brand,
   Category,
+  MaintenanceMode,
+  PermissionCatalogGroup,
+  RoleDefinition,
   Vehicle,
   WebsiteSettings,
 } from '@/types';
@@ -12,12 +15,14 @@ export interface AdminUser {
   name: string;
   email: string;
   phone: string;
-  role: 'super_admin' | 'admin' | 'staff';
+  role: string;
   isActive: boolean;
   lastLoginAt?: string | null;
   notificationPreferences?: {
     soundEnabled?: boolean;
   };
+  hasCustomPermissions?: boolean;
+  customPermissions?: string[];
   permissions: string[];
 }
 
@@ -868,6 +873,54 @@ export const adminService = {
     return data.data;
   },
 
+  async updateMaintenanceMode(payload: { enabled: boolean; message?: string }): Promise<MaintenanceMode> {
+    const { data } = await adminClient.patch<ApiResponse<MaintenanceMode>>(
+      '/admin/settings/maintenance',
+      payload
+    );
+    return data.data;
+  },
+
+  // Roles & Permissions
+  async listRoles(): Promise<{ roles: RoleDefinition[]; catalog: PermissionCatalogGroup[] }> {
+    const { data } = await adminClient.get<
+      ApiResponse<{ roles: RoleDefinition[]; catalog: PermissionCatalogGroup[] }>
+    >('/admin/roles');
+    return data.data;
+  },
+
+  async createRole(payload: {
+    name?: string;
+    displayName: string;
+    description?: string;
+    permissions: string[];
+  }): Promise<RoleDefinition> {
+    const { data } = await adminClient.post<ApiResponse<RoleDefinition>>('/admin/roles', payload);
+    return data.data;
+  },
+
+  async updateRole(
+    id: string,
+    payload: { displayName?: string; description?: string; permissions?: string[] }
+  ): Promise<RoleDefinition> {
+    const { data } = await adminClient.patch<ApiResponse<RoleDefinition>>(
+      `/admin/roles/${id}`,
+      payload
+    );
+    return data.data;
+  },
+
+  async restoreDefaultRole(id: string): Promise<RoleDefinition> {
+    const { data } = await adminClient.post<ApiResponse<RoleDefinition>>(
+      `/admin/roles/${id}/restore-default`
+    );
+    return data.data;
+  },
+
+  async deleteRole(id: string): Promise<void> {
+    await adminClient.delete(`/admin/roles/${id}`);
+  },
+
   // Users
   async listUsers(): Promise<AdminUser[]> {
     const { data } = await adminClient.get<ApiResponse<AdminUser[]>>('/admin/users');
@@ -908,6 +961,21 @@ export const adminService = {
 
   async resetUserPassword(id: string, newPassword: string): Promise<void> {
     await adminClient.post(`/admin/users/${id}/reset-password`, { newPassword });
+  },
+
+  async updateUserPermissions(id: string, permissions: string[]): Promise<AdminUser> {
+    const { data } = await adminClient.patch<ApiResponse<AdminUser>>(
+      `/admin/users/${id}/permissions`,
+      { permissions }
+    );
+    return data.data;
+  },
+
+  async resetUserPermissions(id: string): Promise<AdminUser> {
+    const { data } = await adminClient.post<ApiResponse<AdminUser>>(
+      `/admin/users/${id}/permissions/reset`
+    );
+    return data.data;
   },
 
   // Notifications & Audit Logs

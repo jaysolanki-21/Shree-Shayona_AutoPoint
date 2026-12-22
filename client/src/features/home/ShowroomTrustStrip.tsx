@@ -26,6 +26,7 @@ const TRUST_ITEMS = [
 export function ShowroomTrustStrip() {
   return (
     <section
+      data-reveal="fade"
       aria-label="Dealership Highlights"
       className="border-t border-white/10 bg-ink text-white"
     >

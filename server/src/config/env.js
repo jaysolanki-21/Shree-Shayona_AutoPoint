@@ -7,70 +7,41 @@ const parseList = (value, fallback = []) => {
   if (!value) return fallback;
   return value
     .split(',')
-    .map((item) => item.trim().replace(/\/+$/, ''))
+    .map((item) => item.trim())
     .filter(Boolean);
 };
 
-const normalizeOrigin = (value) => {
-  if (!value || typeof value !== 'string') return '';
-  const trimmed = value.trim().replace(/\/+$/, '');
-  if (!trimmed) return '';
-  try {
-    return new URL(trimmed).origin;
-  } catch {
-    return trimmed;
+const resolvePort = () => {
+  const isProd = process.env.NODE_ENV === 'production';
+  const raw = process.env.PORT || (!isProd ? process.env.LOCAL_PORT : '') || '5000';
+  const parsed = Number(raw);
+  if (!Number.isInteger(parsed) || parsed < 1 || parsed > 65535) {
+    throw new Error(`Invalid server PORT configuration: "${raw}". Expected an integer between 1 and 65535.`);
   }
+  return parsed;
 };
-
-const isProd = process.env.NODE_ENV === 'production';
-
-const configuredFrontendUrl =
-  normalizeOrigin(process.env.FRONTEND_URL) ||
-  normalizeOrigin(process.env.CLIENT_URL) ||
-  'http://localhost:5173';
-
-const rawCorsList = parseList(process.env.CORS_ORIGINS, []);
-const mergedCorsOrigins = Array.from(
-  new Set(
-    [
-      ...rawCorsList.map(normalizeOrigin),
-      normalizeOrigin(process.env.FRONTEND_URL),
-      normalizeOrigin(process.env.CLIENT_URL),
-      ...(isProd ? [] : ['http://localhost:5173', 'http://127.0.0.1:5173']),
-    ].filter(Boolean)
-  )
-);
-
-const accessSecret =
-  process.env.JWT_ACCESS_SECRET ||
-  process.env.JWT_SECRET ||
-  'dev_access_secret_change_in_production_32chars';
-
-const refreshSecret =
-  process.env.JWT_REFRESH_SECRET ||
-  process.env.JWT_SECRET ||
-  'dev_refresh_secret_change_in_production_32chars';
 
 const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
-  isProduction: isProd,
+  isProduction: process.env.NODE_ENV === 'production',
   isTest: process.env.NODE_ENV === 'test',
-  port: Number(process.env.PORT) || 5000,
+  port: resolvePort(),
   mongodbUri: process.env.MONGODB_URI ? process.env.MONGODB_URI.trim() : '',
   jwt: {
-    accessSecret,
-    refreshSecret,
+    accessSecret: process.env.JWT_ACCESS_SECRET || 'dev_access_secret_change_in_production_32chars',
+    refreshSecret: process.env.JWT_REFRESH_SECRET || 'dev_refresh_secret_change_in_production_32chars',
     accessExpiresIn: process.env.JWT_ACCESS_EXPIRES_IN || '15m',
     refreshExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '7d',
   },
   cookie: {
-    secure: process.env.COOKIE_SECURE
-      ? process.env.COOKIE_SECURE === 'true'
-      : isProd,
-    sameSite: process.env.COOKIE_SAME_SITE || (isProd ? 'none' : 'lax'),
+    secure: process.env.COOKIE_SECURE === 'true' || process.env.NODE_ENV === 'production',
+    sameSite: process.env.COOKIE_SAME_SITE || 'lax',
   },
-  corsOrigins: mergedCorsOrigins,
-  frontendUrl: configuredFrontendUrl,
+  corsOrigins: parseList(process.env.CORS_ORIGINS, [
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+  ]),
+  frontendUrl: (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/+$/, ''),
   publicCacheTtlMs: Number(process.env.PUBLIC_CACHE_TTL_MS) || 60 * 1000,
   rateLimit: {
     windowMs: Number(process.env.RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000,
@@ -99,8 +70,8 @@ const env = {
 if (env.isProduction) {
   const required = [
     ['MONGODB_URI', process.env.MONGODB_URI],
-    ['JWT_ACCESS_SECRET (or JWT_SECRET)', process.env.JWT_ACCESS_SECRET || process.env.JWT_SECRET],
-    ['JWT_REFRESH_SECRET (or JWT_SECRET)', process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET],
+    ['JWT_ACCESS_SECRET', process.env.JWT_ACCESS_SECRET],
+    ['JWT_REFRESH_SECRET', process.env.JWT_REFRESH_SECRET],
   ];
   const missing = required.filter(([, val]) => !val).map(([key]) => key);
   if (missing.length > 0) {

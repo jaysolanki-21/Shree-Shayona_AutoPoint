@@ -23,12 +23,15 @@ const {
   updateFollowUpEntrySchema,
 } = require('../validators/enquiryValidator');
 const { createSaleSchema, reverseSaleSchema } = require('../validators/saleValidator');
-const { updateSettingsSchema } = require('../validators/settingsValidator');
+const { updateSettingsSchema, updateMaintenanceSchema } = require('../validators/settingsValidator');
 const {
   createUserSchema,
   updateUserSchema,
   updateUserStatusSchema,
   resetUserPasswordSchema,
+  createRoleSchema,
+  updateRoleSchema,
+  updateUserPermissionsSchema,
 } = require('../validators/userValidator');
 
 const dashboardController = require('../controllers/dashboardController');
@@ -38,6 +41,7 @@ const enquiryController = require('../controllers/enquiryController');
 const saleController = require('../controllers/saleController');
 const settingsController = require('../controllers/settingsController');
 const userController = require('../controllers/userController');
+const roleController = require('../controllers/roleController');
 const notificationController = require('../controllers/notificationController');
 const auditController = require('../controllers/auditController');
 const reportController = require('../controllers/reportController');
@@ -293,27 +297,41 @@ router.post(
 );
 
 // CMS Content
-router.get('/content', requirePermission('content:manage'), settingsController.getContentState);
+router.get(
+  '/content',
+  requirePermission(['content:manage', 'content.view', 'content.update', 'content.manage_visibility', 'appearance.manage']),
+  settingsController.getContentState
+);
 router.patch(
   '/content',
-  requirePermission('content:manage'),
+  requirePermission(['content:manage', 'content.update', 'content.manage_visibility', 'appearance.manage']),
   validate({ body: updateSettingsSchema }),
   settingsController.saveContentDraft
 );
 router.post(
   '/content/publish',
-  requirePermission('content:manage'),
+  requirePermission(['content:manage', 'content.update', 'content.manage_visibility', 'appearance.manage']),
   validate({ body: updateSettingsSchema.optional() }),
   settingsController.publishContent
 );
 router.post(
   '/content/restore',
-  requirePermission('content:manage'),
+  requirePermission(['content:manage', 'content.update']),
   settingsController.restoreContent
 );
 
 // Settings
-router.get('/settings', requirePermission('settings:read'), settingsController.getAdminSettings);
+router.get(
+  '/settings',
+  requirePermission(['settings:read', 'maintenance.view']),
+  settingsController.getAdminSettings
+);
+router.patch(
+  '/settings/maintenance',
+  requirePermission(['maintenance.enable', 'maintenance.disable', 'maintenance.edit_message']),
+  validate({ body: updateMaintenanceSchema }),
+  settingsController.updateMaintenance
+);
 router.put(
   '/settings',
   requirePermission('settings:write'),
@@ -327,8 +345,35 @@ router.patch(
   settingsController.updateSettings
 );
 
-// Users (Super Admin)
-router.get('/users', requirePermission('user:read'), userController.listUsers);
+// Roles & Permissions (Super Admin / roles.manage)
+router.get('/roles', requirePermission(['roles.manage', 'permissions.manage', 'user:read']), roleController.listRoles);
+router.post(
+  '/roles',
+  requirePermission(['roles.manage', 'permissions.manage']),
+  validate({ body: createRoleSchema }),
+  roleController.createRole
+);
+router.patch(
+  '/roles/:id',
+  requirePermission(['roles.manage', 'permissions.manage']),
+  validate({ params: idParamSchema, body: updateRoleSchema }),
+  roleController.updateRole
+);
+router.post(
+  '/roles/:id/restore-defaults',
+  requirePermission(['roles.manage', 'permissions.manage']),
+  validate({ params: idParamSchema }),
+  roleController.restoreDefaults
+);
+router.delete(
+  '/roles/:id',
+  requirePermission(['roles.manage', 'permissions.manage']),
+  validate({ params: idParamSchema }),
+  roleController.deleteRole
+);
+
+// Users (Super Admin / Permission Management)
+router.get('/users', requirePermission(['user:read', 'permissions.manage']), userController.listUsers);
 router.post(
   '/users',
   requirePermission('user:write'),
@@ -337,7 +382,7 @@ router.post(
 );
 router.get(
   '/users/:id',
-  requirePermission('user:read'),
+  requirePermission(['user:read', 'permissions.manage']),
   validate({ params: idParamSchema }),
   userController.getUser
 );
@@ -346,6 +391,18 @@ router.patch(
   requirePermission('user:write'),
   validate({ params: idParamSchema, body: updateUserSchema }),
   userController.updateUser
+);
+router.patch(
+  '/users/:id/permissions',
+  requirePermission('permissions.manage'),
+  validate({ params: idParamSchema, body: updateUserPermissionsSchema }),
+  userController.updateUserPermissions
+);
+router.post(
+  '/users/:id/permissions/reset',
+  requirePermission('permissions.manage'),
+  validate({ params: idParamSchema }),
+  userController.resetUserPermissions
 );
 router.patch(
   '/users/:id/status',

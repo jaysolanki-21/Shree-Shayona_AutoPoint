@@ -16,6 +16,10 @@ interface FooterProps {
 }
 
 export function Footer({ settings }: FooterProps) {
+  if (settings?.sectionVisibility?.footerSection === false) {
+    return null;
+  }
+
   const contact = resolveBusinessContact(settings);
   const year = new Date().getFullYear();
 
@@ -31,6 +35,9 @@ export function Footer({ settings }: FooterProps) {
             variant="light"
             logoUrl={settings?.logo?.url}
             shopName={contact.shopName}
+            mode={settings?.logoDisplayMode || 'both'}
+            showLogo={settings?.sectionVisibility?.headerLogo ?? true}
+            showWordmark={settings?.sectionVisibility?.headerWordmark ?? true}
           />
           <p className="text-sm leading-relaxed text-white/75">
             New &amp; Used Motorcycle &amp; Scooter Dealership in Katargam, Surat, operating since 1996. Explore stock online and complete your purchase in person at our showroom.

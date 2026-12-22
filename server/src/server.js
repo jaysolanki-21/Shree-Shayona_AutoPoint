@@ -7,31 +7,80 @@ const {
   disconnectDB,
   validateMongoUri,
   classifyMongoError,
+  redactMongoUri,
   isDbConnected,
 } = require('./config/db');
 const User = require('./models/User');
+const { ensureDefaultRolesSeeded } = require('./services/roleService');
 const createApp = require('./app');
 const { startFollowUpScheduler } = require('./jobs/followUpScheduler');
+
+const classifyServerError = (err, port) => {
+  const code = err?.code || '';
+  const detail = redactMongoUri(err?.message || 'Unknown server error');
+
+  if (code === 'EACCES') {
+    return {
+      category: 'Port Permission Denied (EACCES)',
+      diagnostic: `OS denied permission to bind TCP port ${port} on 0.0.0.0.`,
+      hint:
+        process.platform === 'win32'
+          ? `On Windows, port ${port} may fall inside a system-reserved excluded port range (check "netsh interface ipv4 show excludedportrange protocol=tcp"). Configure an unreserved PORT (e.g. 5500) in server/.env for local development.`
+          : `Port ${port} requires elevated privileges or is restricted by OS policy. Configure PORT >= 1024 in your environment.`,
+      detail,
+    };
+  }
+
+  if (code === 'EADDRINUSE') {
+    return {
+      category: 'Port Already In Use (EADDRINUSE)',
+      diagnostic: `Port ${port} is already occupied by another running process.`,
+      hint: `Stop the process using port ${port} or set a different PORT in server/.env.`,
+      detail,
+    };
+  }
+
+  return {
+    category: 'HTTP Server Startup Error',
+    diagnostic: `HTTP server failed to start on port ${port}.`,
+    hint: 'Check server port configuration and host network permissions.',
+    detail,
+  };
+};
 
 const startServer = async () => {
   // eslint-disable-next-line no-console
   console.log('\n[SSAP] Starting backend server...');
 
-  const validUri = validateMongoUri(env.mongodbUri);
-  const isAtlasUri =
-    validUri.startsWith('mongodb+srv://') || validUri.includes('.mongodb.net');
+  let validUri;
+  try {
+    validUri = validateMongoUri(env.mongodbUri);
+    const isAtlasUri =
+      validUri.startsWith('mongodb+srv://') || validUri.includes('.mongodb.net');
 
-  // eslint-disable-next-line no-console
-  console.log(
-    isAtlasUri
-      ? '[SSAP] Connecting to MongoDB Atlas...'
-      : '[SSAP] Connecting to MongoDB...'
-  );
+    // eslint-disable-next-line no-console
+    console.log(
+      isAtlasUri
+        ? '[SSAP] Connecting to MongoDB Atlas...'
+        : '[SSAP] Connecting to MongoDB...'
+    );
 
-  await connectDB(validUri);
+    await connectDB(validUri);
 
-  if (!isDbConnected()) {
-    throw new Error('MongoDB connection did not reach ready state');
+    if (!isDbConnected()) {
+      throw new Error('MongoDB connection did not reach ready state');
+    }
+
+    await ensureDefaultRolesSeeded();
+  } catch (dbErr) {
+    const info = classifyMongoError(dbErr);
+    // eslint-disable-next-line no-console
+    console.error(`\n[SSAP DATABASE] Connection failed (${info.category}): ${info.diagnostic}`);
+    // eslint-disable-next-line no-console
+    console.error(`[SSAP DATABASE] Hint: ${info.hint}`);
+    // eslint-disable-next-line no-console
+    console.error(`[SSAP API] Server startup aborted: ${redactMongoUri(info.detail)}`);
+    process.exit(1);
   }
 
   const app = createApp();
@@ -111,26 +160,44 @@ const startServer = async () => {
   process.once('SIGINT', () => void shutdown('SIGINT'));
   process.once('SIGTERM', () => void shutdown('SIGTERM'));
 
-  await new Promise((resolve, reject) => {
-    server.once('error', reject);
-    server.listen(env.port, '0.0.0.0', () => {
-      server.removeListener('error', reject);
-      // eslint-disable-next-line no-console
-      console.log(`\n[SSAP API] Listening on 0.0.0.0:${env.port} (${env.nodeEnv})`);
-      // eslint-disable-next-line no-console
-      console.log('[SSAP] Server startup completed successfully.');
-      resolve();
+  try {
+    await new Promise((resolve, reject) => {
+      server.once('error', reject);
+      server.listen(env.port, '0.0.0.0', () => {
+        server.removeListener('error', reject);
+        // eslint-disable-next-line no-console
+        console.log(`\n[SSAP API] Listening on 0.0.0.0:${env.port} (${env.nodeEnv})`);
+        // eslint-disable-next-line no-console
+        console.log('[SSAP] Server startup completed successfully.');
+        resolve();
+      });
     });
-  });
+  } catch (listenErr) {
+    stopScheduler();
+    io.close();
+    await disconnectDB().catch(() => {});
+
+    const info = classifyServerError(listenErr, env.port);
+    // eslint-disable-next-line no-console
+    console.error(`\n[SSAP API] Startup failed (${info.category}): ${info.diagnostic}`);
+    // eslint-disable-next-line no-console
+    console.error(`[SSAP API] Hint: ${info.hint}`);
+    // eslint-disable-next-line no-console
+    console.error(`[SSAP API] Server startup aborted: ${info.detail}`);
+    process.exit(1);
+  }
 };
 
-startServer().catch((err) => {
-  const info = classifyMongoError(err);
-  // eslint-disable-next-line no-console
-  console.error(`\n[SSAP DATABASE] Connection failed (${info.category}): ${info.diagnostic}`);
-  // eslint-disable-next-line no-console
-  console.error(`[SSAP DATABASE] Hint: ${info.hint}`);
-  // eslint-disable-next-line no-console
-  console.error(`[SSAP API] Server startup aborted: ${info.detail}`);
-  process.exit(1);
-});
+if (require.main === module) {
+  startServer().catch(async (err) => {
+    await disconnectDB().catch(() => {});
+    // eslint-disable-next-line no-console
+    console.error(`\n[SSAP API] Unexpected startup error: ${redactMongoUri(err?.message || String(err))}`);
+    process.exit(1);
+  });
+}
+
+module.exports = {
+  startServer,
+  classifyServerError,
+};

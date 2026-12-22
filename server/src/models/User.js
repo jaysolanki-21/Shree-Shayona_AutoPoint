@@ -40,9 +40,18 @@ const userSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: Object.values(ROLES),
+      trim: true,
+      lowercase: true,
       default: ROLES.STAFF,
       required: true,
+    },
+    hasCustomPermissions: {
+      type: Boolean,
+      default: false,
+    },
+    customPermissions: {
+      type: [String],
+      default: [],
     },
     isActive: {
       type: Boolean,

@@ -6,7 +6,7 @@ const User = require('../models/User');
 const Counter = require('../models/Counter');
 const env = require('../config/env');
 const ApiError = require('../utils/ApiError');
-const { hasPermission } = require('../config/permissions');
+const { checkUserPermission } = require('../middleware/rbac');
 const { createNotification } = require('./notificationService');
 const { logAudit } = require('./auditService');
 const {
@@ -55,7 +55,7 @@ const buildEnquiryLookup = (idOrRef) => {
 };
 
 const ensureStaffAccess = (enquiry, user) => {
-  if (hasPermission(user.role, 'enquiry:read')) {
+  if (checkUserPermission(user, 'enquiry:read')) {
     return;
   }
   const assignedId = extractAssignedId(enquiry.assignedTo);
@@ -514,7 +514,7 @@ const buildEnquiryFilter = (user, query = {}) => {
 
   const filter = { isDeleted: false };
 
-  if (!hasPermission(user.role, 'enquiry:read')) {
+  if (!checkUserPermission(user, 'enquiry:read')) {
     filter.assignedTo = user._id;
   } else if (assignedTo === 'unassigned') {
     filter.assignedTo = null;
@@ -774,7 +774,7 @@ const updateEnquiryStatus = async (id, { status, note }, user, req, io = null) =
   if (
     CLOSED_ENQUIRY_STATUSES.includes(previousStatus) &&
     !CLOSED_ENQUIRY_STATUSES.includes(status) &&
-    !hasPermission(user.role, 'enquiry:reopen')
+    !checkUserPermission(user, 'enquiry:reopen')
   ) {
     throw new ApiError(403, 'You do not have permission to reopen closed enquiries');
   }
@@ -900,7 +900,7 @@ const scheduleFollowUp = async (id, { scheduledAt, note, assignedTo }, user, io,
 
   let targetAssignee = enquiry.assignedTo || user._id;
   if (assignedTo && String(assignedTo) !== String(targetAssignee)) {
-    if (!hasPermission(user.role, 'enquiry:assign')) {
+    if (!checkUserPermission(user, 'enquiry:assign')) {
       throw new ApiError(403, 'You do not have permission to assign follow-ups to other staff');
     }
     const targetUser = await User.exists({ _id: assignedTo, isDeleted: false, isActive: true });

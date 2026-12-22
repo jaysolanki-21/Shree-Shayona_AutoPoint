@@ -1,4 +1,4 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Provider } from 'react-redux';
@@ -8,6 +8,7 @@ import { ToastProvider } from '@/components/ui/Toast';
 import { AdminAuthProvider } from '@/features/admin/AdminAuthContext';
 import { PermissionGuard } from '@/features/admin/PermissionGuard';
 import { PublicLayout } from '@/layouts/PublicLayout';
+import { initScrollReveal } from '@/utils/scrollReveal';
 
 const HomePage = lazy(() =>
   import('@/pages/HomePage').then((m) => ({ default: m.HomePage }))
@@ -78,6 +79,9 @@ const AdminReportsPage = lazy(() =>
 const AdminSettingsPage = lazy(() =>
   import('@/pages/admin/AdminSettingsPage').then((m) => ({ default: m.AdminSettingsPage }))
 );
+const AdminRolesPage = lazy(() =>
+  import('@/pages/admin/AdminRolesPage').then((m) => ({ default: m.AdminRolesPage }))
+);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -97,6 +101,11 @@ function RouteLoader() {
 }
 
 export default function App() {
+  useEffect(() => {
+    const cleanup = initScrollReveal();
+    return cleanup;
+  }, []);
+
   return (
     <ErrorBoundary>
       <Provider store={store}>
@@ -189,7 +198,15 @@ export default function App() {
                       <Route
                         path="content"
                         element={
-                          <PermissionGuard permission="content:manage">
+                          <PermissionGuard
+                            permission={[
+                              'content:manage',
+                              'content.view',
+                              'content.update',
+                              'content.manage_visibility',
+                              'appearance.manage',
+                            ]}
+                          >
                             <AdminContentPage />
                           </PermissionGuard>
                         }
@@ -213,8 +230,24 @@ export default function App() {
                       <Route
                         path="settings"
                         element={
-                          <PermissionGuard permission="settings:read">
+                          <PermissionGuard
+                            permission={[
+                              'settings:read',
+                              'maintenance.view',
+                              'maintenance.enable',
+                              'maintenance.disable',
+                              'maintenance.edit_message',
+                            ]}
+                          >
                             <AdminSettingsPage />
+                          </PermissionGuard>
+                        }
+                      />
+                      <Route
+                        path="settings/roles"
+                        element={
+                          <PermissionGuard permission={['roles.manage', 'permissions.manage']}>
+                            <AdminRolesPage />
                           </PermissionGuard>
                         }
                       />

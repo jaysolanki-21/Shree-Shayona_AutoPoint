@@ -23,7 +23,7 @@ export function RecentVehiclesSection() {
   }
 
   return (
-    <section className="border-y border-border bg-surface">
+    <section data-reveal="up" className="border-y border-border bg-surface">
       <div className="mx-auto max-w-container px-4 py-14 sm:px-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
@@ -46,13 +46,17 @@ export function RecentVehiclesSection() {
             ))}
           </div>
         ) : (
-          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div
+            data-reveal-stagger
+            className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
+          >
             {vehicles.map((vehicle) => (
-              <VehicleCard
-                key={vehicle._id}
-                vehicle={vehicle}
-                whatsappNumber={contact.whatsappEnabled ? contact.whatsapp : ''}
-              />
+              <div key={vehicle._id} data-reveal="up">
+                <VehicleCard
+                  vehicle={vehicle}
+                  whatsappNumber={contact.whatsappEnabled ? contact.whatsapp : ''}
+                />
+              </div>
             ))}
           </div>
         )}

@@ -18,6 +18,7 @@ import {
   Menu,
   Search,
   Settings,
+  ShieldCheck,
   Tags,
   User as UserIcon,
   Users,
@@ -166,7 +167,13 @@ export function AdminLayout() {
       to: '/admin/content',
       label: 'Content',
       icon: FileText,
-      show: hasPermission('content:manage'),
+      show: hasPermission([
+        'content:manage',
+        'content.view',
+        'content.update',
+        'content.manage_visibility',
+        'appearance.manage',
+      ]),
     },
     {
       to: '/admin/reports',
@@ -184,7 +191,19 @@ export function AdminLayout() {
       to: '/admin/settings',
       label: 'Settings',
       icon: Settings,
-      show: hasPermission('settings:read'),
+      show: hasPermission([
+        'settings:read',
+        'maintenance.view',
+        'maintenance.enable',
+        'maintenance.disable',
+        'maintenance.edit_message',
+      ]),
+    },
+    {
+      to: '/admin/settings/roles',
+      label: 'Roles & Permissions',
+      icon: ShieldCheck,
+      show: hasPermission(['roles.manage', 'permissions.manage']),
     },
     {
       to: '/admin/audit-logs',
@@ -193,6 +212,15 @@ export function AdminLayout() {
       show: hasPermission('audit:read'),
     },
   ].filter((item) => item.show);
+
+  const normalizedPathname = location.pathname.replace(/\/+$/, '') || '/';
+  const activeNavTo =
+    navItems
+      .filter(
+        (item) =>
+          normalizedPathname === item.to || normalizedPathname.startsWith(`${item.to}/`)
+      )
+      .sort((a, b) => b.to.length - a.to.length)[0]?.to ?? null;
 
   return (
     <div className="flex min-h-screen bg-canvas text-ink">
@@ -243,17 +271,19 @@ export function AdminLayout() {
         <nav className="flex-1 space-y-1 overflow-y-auto p-3" aria-label="Admin navigation">
           {navItems.map((item) => {
             const Icon = item.icon;
+            const isItemActive = item.to === activeNavTo;
             return (
               <NavLink
                 key={item.to}
                 to={item.to}
+                end={item.to === '/admin/settings' || item.to === '/admin/settings/roles' || !isItemActive}
                 title={collapsed ? item.label : undefined}
                 onClick={() => setMobileOpen(false)}
-                className={({ isActive }) =>
+                className={() =>
                   cn(
                     'flex min-h-[42px] items-center gap-3 rounded-btn px-3 text-sm font-medium transition-colors',
                     collapsed && 'lg:justify-center lg:px-2',
-                    isActive
+                    isItemActive
                       ? 'bg-[#2563EB] text-white'
                       : 'text-white/80 hover:bg-white/10 hover:text-white'
                   )

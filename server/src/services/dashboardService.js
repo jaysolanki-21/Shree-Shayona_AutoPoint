@@ -3,7 +3,7 @@ const Vehicle = require('../models/Vehicle');
 const Enquiry = require('../models/Enquiry');
 const Sale = require('../models/Sale');
 const AuditLog = require('../models/AuditLog');
-const { hasPermission } = require('../config/permissions');
+const { checkUserPermission } = require('../middleware/rbac');
 
 const CLOSED_STATUSES = ['Converted', 'Closed', 'Closed / Lost', 'Not Interested', 'Spam'];
 
@@ -47,8 +47,8 @@ const buildDateMatch = (from, to) => {
 };
 
 const getDashboardStats = async (user, query = {}) => {
-  const canReadAllEnquiries = hasPermission(user.role, 'enquiry:read');
-  const canReadSales = hasPermission(user.role, 'sale:read');
+  const canReadAllEnquiries = checkUserPermission(user, 'enquiry:read');
+  const canReadSales = checkUserPermission(user, 'sale:read');
 
   const vehicleMatch = { isDeleted: false };
   if (query.category && mongoose.Types.ObjectId.isValid(query.category)) {
@@ -256,7 +256,7 @@ const buildLastMonthsBuckets = (months = 6) => {
 const getMonthlyEnquiries = async (user, query = {}) => {
   const months = Math.min(24, Math.max(1, Number(query.months) || 6));
   const buckets = buildLastMonthsBuckets(months);
-  const canReadAll = hasPermission(user.role, 'enquiry:read');
+  const canReadAll = checkUserPermission(user, 'enquiry:read');
 
   const firstKey = buckets[0].key;
   const [y, m] = firstKey.split('-').map(Number);
@@ -331,7 +331,7 @@ const getMonthlySales = async (query = {}) => {
 };
 
 const getRecentEnquiries = async (user, limit = 8) => {
-  const canReadAll = hasPermission(user.role, 'enquiry:read');
+  const canReadAll = checkUserPermission(user, 'enquiry:read');
   const filter = { isDeleted: false, isWhatsAppClick: { $ne: true } };
   if (!canReadAll) {
     filter.assignedTo = user._id;
@@ -346,7 +346,7 @@ const getRecentEnquiries = async (user, limit = 8) => {
 };
 
 const getDashboardFollowUps = async (user, limit = 10) => {
-  const canReadAll = hasPermission(user.role, 'enquiry:read');
+  const canReadAll = checkUserPermission(user, 'enquiry:read');
   const { end: todayEnd } = getISTDayBounds();
   const now = new Date();
 
@@ -374,9 +374,9 @@ const getDashboardFollowUps = async (user, limit = 10) => {
 };
 
 const getRecentActivity = async (user) => {
-  const canReadAllEnquiries = hasPermission(user.role, 'enquiry:read');
-  const canReadSales = hasPermission(user.role, 'sale:read');
-  const canReadAudit = hasPermission(user.role, 'audit:read');
+  const canReadAllEnquiries = checkUserPermission(user, 'enquiry:read');
+  const canReadSales = checkUserPermission(user, 'sale:read');
+  const canReadAudit = checkUserPermission(user, 'audit:read');
 
   const enquiryFilter = { isDeleted: false, isWhatsAppClick: { $ne: true } };
   if (!canReadAllEnquiries) {
@@ -436,10 +436,10 @@ const globalAdminSearch = async (user, q = '') => {
   }
   const regex = new RegExp(trimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
 
-  const canReadVehicles = hasPermission(user.role, 'vehicle:read');
-  const canReadSensitive = hasPermission(user.role, 'vehicle:read:sensitive');
-  const canReadAllEnquiries = hasPermission(user.role, 'enquiry:read');
-  const canReadAssignedEnquiries = hasPermission(user.role, 'enquiry:read:assigned');
+  const canReadVehicles = checkUserPermission(user, 'vehicle:read');
+  const canReadSensitive = checkUserPermission(user, 'vehicle:read:sensitive');
+  const canReadAllEnquiries = checkUserPermission(user, 'enquiry:read');
+  const canReadAssignedEnquiries = checkUserPermission(user, 'enquiry:read:assigned');
 
   const vehicleOr = [{ model: regex }, { variant: regex }, { slug: regex }, { title: regex }];
   if (canReadSensitive) {

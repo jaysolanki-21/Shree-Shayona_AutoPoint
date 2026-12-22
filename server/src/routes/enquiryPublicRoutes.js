@@ -1,5 +1,6 @@
 const express = require('express');
 const publicController = require('../controllers/publicController');
+const requireNotInMaintenance = require('../middleware/maintenance');
 const {
   publicEnquiryLimiter,
   vehicleEnquiryLimiter,
@@ -17,6 +18,8 @@ const {
 } = require('../validators/enquiryValidator');
 
 const router = express.Router();
+
+router.use(requireNotInMaintenance);
 
 router.post(
   '/vehicle',

@@ -1,6 +1,6 @@
 import type { Context } from 'https://edge.netlify.com';
 
-const STATIC_EXT_RE = /\.(js|css|png|jpg|jpeg|webp|svg|ico|woff2?|json|map)$/i;
+const STATIC_EXT_RE = /\.(js|css|png|jpg|jpeg|webp|svg|ico|woff2?|json|xml|txt|map)$/i;
 
 const escapeAttr = (value: string): string =>
   value
@@ -9,64 +9,13 @@ const escapeAttr = (value: string): string =>
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
 
-const resolveBackendOrigin = (): string => {
-  const candidates = [
-    Deno.env.get('API_ORIGIN'),
-    Deno.env.get('VITE_API_ORIGIN'),
-    Deno.env.get('VITE_API_URL'),
-    Deno.env.get('VITE_API_BASE_URL'),
-  ];
-  for (const candidate of candidates) {
-    if (!candidate) continue;
-    try {
-      return new URL(candidate.trim()).origin;
-    } catch {
-      const cleaned = candidate.trim().replace(/\/api\/v1\/?$/i, '').replace(/\/+$/, '');
-      if (cleaned) return cleaned;
-    }
-  }
-  return '';
-};
-
 export default async function handler(request: Request, context: Context) {
   const url = new URL(request.url);
-  const apiOrigin = resolveBackendOrigin();
-
-  // Proxy /sitemap.xml and /robots.txt dynamically from the configured Render backend
-  if (
-    request.method === 'GET' &&
-    (url.pathname === '/sitemap.xml' || url.pathname === '/robots.txt') &&
-    apiOrigin
-  ) {
-    try {
-      const upstream = await fetch(`${apiOrigin}${url.pathname}`, {
-        headers: { Accept: url.pathname === '/sitemap.xml' ? 'application/xml' : 'text/plain' },
-      });
-      if (upstream.ok) {
-        const body = await upstream.text();
-        return new Response(body, {
-          status: upstream.status,
-          headers: {
-            'content-type':
-              upstream.headers.get('content-type') ||
-              (url.pathname === '/sitemap.xml'
-                ? 'application/xml; charset=utf-8'
-                : 'text/plain; charset=utf-8'),
-            'cache-control': 'public, max-age=300',
-          },
-        });
-      }
-    } catch {
-      // Fall through if upstream is warming up
-    }
-  }
 
   // Skip non-HTML assets, API paths, and redirects
   if (
     request.method !== 'GET' ||
     STATIC_EXT_RE.test(url.pathname) ||
-    url.pathname === '/sitemap.xml' ||
-    url.pathname === '/robots.txt' ||
     url.pathname.startsWith('/api/')
   ) {
     return context.next();
@@ -74,7 +23,15 @@ export default async function handler(request: Request, context: Context) {
 
   const response = await context.next();
   const contentType = response.headers.get('content-type') || '';
-  if (!contentType.includes('text/html') || !apiOrigin) {
+  if (!contentType.includes('text/html')) {
+    return response;
+  }
+
+  const apiOrigin = (Deno.env.get('VITE_API_ORIGIN') || Deno.env.get('API_ORIGIN') || '').replace(
+    /\/+$/,
+    ''
+  );
+  if (!apiOrigin) {
     return response;
   }
 

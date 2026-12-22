@@ -1,13 +1,30 @@
 const bcrypt = require('bcryptjs');
 const User = require('../models/User');
-const { ROLES } = require('../config/permissions');
+const Role = require('../models/Role');
+const { ROLES, ROLE_PERMISSIONS, getAllCatalogPermissionKeys } = require('../config/permissions');
 const ApiError = require('../utils/ApiError');
 const { BCRYPT_ROUNDS, formatUserProfile } = require('./authService');
+const { ensureDefaultRolesSeeded, getEffectivePermissionsForUser } = require('./roleService');
 const { logAudit } = require('./auditService');
+
+const buildHydratedUserProfile = async (user) => {
+  const effectivePermissions = await getEffectivePermissionsForUser(user);
+  return formatUserProfile(user, effectivePermissions);
+};
+
+const assertValidRole = async (roleName) => {
+  await ensureDefaultRolesSeeded();
+  const normalized = String(roleName || '').trim().toLowerCase();
+  const existsInDb = await Role.exists({ name: normalized });
+  if (!existsInDb && !ROLE_PERMISSIONS[normalized]) {
+    throw new ApiError(400, `Role "${normalized}" does not exist`);
+  }
+  return normalized;
+};
 
 const listUsers = async () => {
   const users = await User.find({ isDeleted: false }).sort({ createdAt: -1 });
-  return users.map(formatUserProfile);
+  return Promise.all(users.map((u) => buildHydratedUserProfile(u)));
 };
 
 const getUserById = async (id) => {
@@ -15,7 +32,7 @@ const getUserById = async (id) => {
   if (!user) {
     throw new ApiError(404, 'User not found');
   }
-  return formatUserProfile(user);
+  return buildHydratedUserProfile(user);
 };
 
 const ensureNotLastSuperAdmin = async (user, nextRole, nextIsActive) => {
@@ -44,13 +61,14 @@ const createUser = async (payload, actorId, req) => {
     throw new ApiError(409, 'A user with this email already exists');
   }
 
+  const validRole = await assertValidRole(payload.role || ROLES.STAFF);
   const passwordHash = await bcrypt.hash(payload.password, BCRYPT_ROUNDS);
   const user = await User.create({
     name: payload.name,
     email,
     phone: payload.phone || '',
     passwordHash,
-    role: payload.role,
+    role: validRole,
     isActive: payload.isActive !== undefined ? payload.isActive : true,
   });
 
@@ -63,7 +81,7 @@ const createUser = async (payload, actorId, req) => {
     req,
   });
 
-  return formatUserProfile(user);
+  return buildHydratedUserProfile(user);
 };
 
 const updateUser = async (id, payload, actorId, req) => {
@@ -75,12 +93,24 @@ const updateUser = async (id, payload, actorId, req) => {
   if (id === String(actorId) && payload.isActive === false) {
     throw new ApiError(400, 'You cannot deactivate your own account');
   }
+  if (id === String(actorId) && payload.role && payload.role !== user.role) {
+    throw new ApiError(400, 'You cannot modify your own role');
+  }
 
-  await ensureNotLastSuperAdmin(user, payload.role, payload.isActive);
+  let nextRole = payload.role;
+  if (nextRole) {
+    nextRole = await assertValidRole(nextRole);
+  }
+
+  await ensureNotLastSuperAdmin(user, nextRole, payload.isActive);
 
   const before = { name: user.name, phone: user.phone, role: user.role, isActive: user.isActive };
 
-  Object.assign(user, payload);
+  Object.assign(user, { ...payload, ...(nextRole ? { role: nextRole } : {}) });
+  if (before.role !== user.role) {
+    user.hasCustomPermissions = false;
+    user.customPermissions = [];
+  }
   if (payload.isActive === false) {
     user.refreshTokens = [];
   }
@@ -96,7 +126,7 @@ const updateUser = async (id, payload, actorId, req) => {
     req,
   });
 
-  return formatUserProfile(user);
+  return buildHydratedUserProfile(user);
 };
 
 const updateUserStatus = async (id, isActive, actorId, req) => {
@@ -128,7 +158,7 @@ const updateUserStatus = async (id, isActive, actorId, req) => {
     req,
   });
 
-  return formatUserProfile(user);
+  return buildHydratedUserProfile(user);
 };
 
 const resetUserPassword = async (id, newPassword, actorId, req) => {
@@ -156,6 +186,97 @@ const resetUserPassword = async (id, newPassword, actorId, req) => {
   return true;
 };
 
+const updateUserPermissions = async (id, permissions, actorId, req) => {
+  const user = await User.findOne({ _id: id, isDeleted: false });
+  if (!user) {
+    throw new ApiError(404, 'User not found');
+  }
+
+  if (id === String(actorId)) {
+    throw new ApiError(400, 'You cannot modify your own permissions');
+  }
+
+  if (user.role === ROLES.SUPER_ADMIN) {
+    throw new ApiError(400, 'Super Admin always retains full unrestricted access');
+  }
+
+  const allowedKeys = new Set(getAllCatalogPermissionKeys());
+  const cleanPerms = Array.from(
+    new Set(
+      (Array.isArray(permissions) ? permissions : [])
+        .map((p) => String(p || '').trim())
+        .filter((p) => p && p !== '*' && allowedKeys.has(p))
+    )
+  );
+
+  const beforeSummary = {
+    role: user.role,
+    hasCustomPermissions: Boolean(user.hasCustomPermissions),
+    customPermissions: user.customPermissions || [],
+  };
+
+  user.hasCustomPermissions = true;
+  user.customPermissions = cleanPerms;
+  await user.save();
+
+  await logAudit({
+    actor: actorId,
+    action: 'USER_PERMISSIONS_UPDATED',
+    entity: 'User',
+    entityId: user._id,
+    beforeSummary,
+    afterSummary: {
+      role: user.role,
+      hasCustomPermissions: true,
+      customPermissions: cleanPerms,
+    },
+    req,
+  });
+
+  return buildHydratedUserProfile(user);
+};
+
+const resetUserPermissions = async (id, actorId, req) => {
+  const user = await User.findOne({ _id: id, isDeleted: false });
+  if (!user) {
+    throw new ApiError(404, 'User not found');
+  }
+
+  if (id === String(actorId)) {
+    throw new ApiError(400, 'You cannot modify your own permissions');
+  }
+
+  if (user.role === ROLES.SUPER_ADMIN) {
+    throw new ApiError(400, 'Super Admin always retains full unrestricted access');
+  }
+
+  const beforeSummary = {
+    role: user.role,
+    hasCustomPermissions: Boolean(user.hasCustomPermissions),
+    customPermissions: user.customPermissions || [],
+  };
+
+  user.hasCustomPermissions = false;
+  user.customPermissions = [];
+  await user.save();
+
+  await logAudit({
+    actor: actorId,
+    action: 'USER_PERMISSIONS_RESET',
+    entity: 'User',
+    entityId: user._id,
+    beforeSummary,
+    afterSummary: {
+      role: user.role,
+      hasCustomPermissions: false,
+      customPermissions: [],
+    },
+    req,
+  });
+
+  return buildHydratedUserProfile(user);
+};
+
 module.exports = {
   listUsers,
   getUserById,
@@ -163,4 +284,6 @@ module.exports = {
   updateUser,
   updateUserStatus,
   resetUserPassword,
+  updateUserPermissions,
+  resetUserPermissions,
 };

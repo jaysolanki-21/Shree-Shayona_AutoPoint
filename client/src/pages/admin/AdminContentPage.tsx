@@ -23,9 +23,122 @@ import {
 } from '@/components/ui/Dialog';
 import { useToast } from '@/components/ui/Toast';
 import { BrandLogo } from '@/components/common/BrandLogo';
+import { useAdminAuth } from '@/features/admin/AdminAuthContext';
 import { SingleImageUpload } from '@/features/admin/SingleImageUpload';
 import { adminService } from '@/services/adminService';
-import type { ApprovedClaims, ImageAsset } from '@/types';
+import type {
+  ApprovedClaims,
+  ImageAsset,
+  LogoDisplayMode,
+  SectionVisibility,
+  WebsiteTheme,
+} from '@/types';
+
+const DEFAULT_SECTION_VISIBILITY: SectionVisibility = {
+  headerLogo: true,
+  headerWordmark: true,
+  heroSection: true,
+  heroBackgroundImage: true,
+  heroTitle: true,
+  heroDescription: true,
+  heroCtaButtons: true,
+  trustStrip: true,
+  featuredVehicles: true,
+  categoriesSection: true,
+  recentVehicles: true,
+  whyChooseUs: true,
+  howItWorks: true,
+  aboutSection: true,
+  contactSection: true,
+  footerSection: true,
+};
+
+const THEME_OPTIONS: Array<{
+  id: WebsiteTheme;
+  name: string;
+  description: string;
+  swatches: [string, string, string];
+}> = [
+  {
+    id: 'default_red',
+    name: 'Default Red',
+    description: 'Signature Katargam charcoal & red showroom palette.',
+    swatches: ['#111214', '#F5F5F4', '#E5391F'],
+  },
+  {
+    id: 'dark_premium',
+    name: 'Dark Premium',
+    description: 'Deep carbon surfaces with crisp amber-gold highlights.',
+    swatches: ['#0B0D10', '#1B1F27', '#F59E0B'],
+  },
+  {
+    id: 'light_modern',
+    name: 'Light Modern',
+    description: 'Bright airy white canvas with clean blue accents.',
+    swatches: ['#1E293B', '#F8FAFC', '#2563EB'],
+  },
+  {
+    id: 'sporty',
+    name: 'Sporty',
+    description: 'Bold high-contrast jet black & energetic orange-red.',
+    swatches: ['#09090B', '#F4F4F5', '#EA580C'],
+  },
+];
+
+const LOGO_MODES: Array<{ id: LogoDisplayMode; label: string; description: string }> = [
+  {
+    id: 'logo_only',
+    label: 'Showroom Logo Only',
+    description: 'Display only the emblem/logo image without adjacent text.',
+  },
+  {
+    id: 'wordmark_only',
+    label: 'Wordmark Only',
+    description: 'Display crisp SHREE SHAYONA AUTO POINT typography.',
+  },
+  {
+    id: 'both',
+    label: 'Logo + Wordmark',
+    description: 'Show the showroom logo next to the dealership wordmark.',
+  },
+];
+
+const VISIBILITY_GROUPS: Array<{
+  group: string;
+  items: Array<{ key: keyof SectionVisibility; label: string; hint: string }>;
+}> = [
+  {
+    group: 'Header & Branding',
+    items: [
+      { key: 'headerLogo', label: 'Showroom Logo', hint: 'Show logo graphic in header & footer' },
+      { key: 'headerWordmark', label: 'Wordmark Text', hint: 'Show SHREE SHAYONA text branding' },
+    ],
+  },
+  {
+    group: 'Hero Section',
+    items: [
+      { key: 'heroSection', label: 'Hero Section', hint: 'Show entire top hero banner on Home' },
+      { key: 'heroBackgroundImage', label: 'Hero Background Image', hint: 'Show uploaded hero photo behind hero copy' },
+      { key: 'heroTitle', label: 'Hero Title', hint: 'Show main hero headline' },
+      { key: 'heroDescription', label: 'Hero Description', hint: 'Show supporting tagline below headline' },
+      { key: 'heroCtaButtons', label: 'CTA Buttons', hint: 'Show Browse Inventory & WhatsApp buttons' },
+    ],
+  },
+  {
+    group: 'Page Sections',
+    items: [
+      { key: 'trustStrip', label: 'Showroom Highlights Strip', hint: 'Show 4-item trust bar below hero' },
+      { key: 'featuredVehicles', label: 'Featured Vehicles', hint: 'Show Featured Two-Wheelers grid' },
+      { key: 'categoriesSection', label: 'Browse by Category', hint: 'Show Motorcycle / Scooter category cards' },
+      { key: 'recentVehicles', label: 'Recently Added Vehicles', hint: 'Show Fresh Arrivals vehicle grid' },
+      { key: 'whyChooseUs', label: 'Why Choose Us', hint: 'Show Dealership Overview features' },
+      { key: 'howItWorks', label: 'How It Works', hint: 'Show 4-step showroom process' },
+      { key: 'aboutSection', label: 'About Section', hint: 'Show showroom story & photo split' },
+      { key: 'contactSection', label: 'Contact & Map Section', hint: 'Show Visit Showroom & map block' },
+      { key: 'footerSection', label: 'Website Footer', hint: 'Show global bottom footer across public pages' },
+    ],
+  },
+];
 
 interface BannerDraft {
   title: string;
@@ -93,15 +206,34 @@ const CLAIM_CHECKLIST_ITEMS: Array<{
 
 export function AdminContentPage() {
   const { showToast } = useToast();
+  const { hasPermission } = useAdminAuth();
   const queryClient = useQueryClient();
 
+  const canEditContent = hasPermission(['content:manage', 'content.update']);
+  const canManageVisibility = hasPermission(['content:manage', 'content.manage_visibility']);
+  const canManageAppearance = hasPermission(['content:manage', 'appearance.manage']);
+
   const [tab, setTab] = useState<
-    'hero' | 'banners' | 'about' | 'claims' | 'social' | 'seo' | 'testimonials'
+    | 'hero'
+    | 'appearance'
+    | 'visibility'
+    | 'about'
+    | 'claims'
+    | 'banners'
+    | 'social'
+    | 'seo'
+    | 'testimonials'
   >('hero');
   const [previewOpen, setPreviewOpen] = useState(false);
 
   // CMS state fields
   const [logo, setLogo] = useState<ImageAsset>({ url: '', fileId: '' });
+  const [logoDisplayMode, setLogoDisplayMode] = useState<LogoDisplayMode>('both');
+  const [theme, setTheme] = useState<WebsiteTheme>('default_red');
+  const [sectionVisibility, setSectionVisibility] = useState<SectionVisibility>({
+    ...DEFAULT_SECTION_VISIBILITY,
+  });
+
   const [heroTitle, setHeroTitle] = useState('');
   const [heroDescription, setHeroDescription] = useState('');
   const [heroCtaLabel, setHeroCtaLabel] = useState('Browse Inventory');
@@ -140,6 +272,16 @@ export function AdminContentPage() {
     if (!cmsState) return;
     const src = (cmsState.draft || cmsState.live || {}) as Record<string, any>;
     setLogo(src.logo || { url: '', fileId: '' });
+    setLogoDisplayMode(src.logoDisplayMode || 'both');
+    setTheme(src.theme || 'default_red');
+    setSectionVisibility({
+      ...DEFAULT_SECTION_VISIBILITY,
+      ...(src.sectionVisibility || {}),
+      heroSection:
+        src.sectionVisibility?.heroSection !== undefined
+          ? src.sectionVisibility.heroSection
+          : src.heroIsActive !== false,
+    });
     setHeroTitle(src.heroTitle || '');
     setHeroDescription(src.heroDescription || '');
     setHeroCtaLabel(src.heroCtaLabel || 'Browse Inventory');
@@ -167,40 +309,65 @@ export function AdminContentPage() {
   }, [cmsState]);
 
   const buildPayload = () => ({
-    logo,
-    heroTitle,
-    heroDescription,
-    heroCtaLabel,
-    heroCtaLink,
-    heroImage,
-    heroMobileImage,
-    heroFocalPoint,
-    heroIsActive,
-    banners,
-    aboutContent: {
-      heading: aboutHeading,
-      body: aboutBody,
-      establishedYear: Number(establishedYear) || 1996,
-      highlights: highlightsText
-        .split('\n')
-        .map((l) => l.trim())
-        .filter(Boolean),
-      images: aboutImages.filter((img) => img.url),
-    },
-    approvedClaims,
-    socialLinks: { instagram, facebook, youtube },
-    seoDefaults: {
-      title: seoTitle,
-      description: seoDescription,
-      keywords: seoKeywords
-        .split(',')
-        .map((k) => k.trim())
-        .filter(Boolean),
-      ogImage,
-      canonicalDomain,
-    },
-    testimonials,
+    ...(canEditContent
+      ? {
+          logo,
+          logoDisplayMode,
+          heroTitle,
+          heroDescription,
+          heroCtaLabel,
+          heroCtaLink,
+          heroImage,
+          heroMobileImage,
+          heroFocalPoint,
+          heroIsActive,
+          banners,
+          aboutContent: {
+            heading: aboutHeading,
+            body: aboutBody,
+            establishedYear: Number(establishedYear) || 1996,
+            highlights: highlightsText
+              .split('\n')
+              .map((l) => l.trim())
+              .filter(Boolean),
+            images: aboutImages.filter((img) => img.url),
+          },
+          approvedClaims,
+          socialLinks: { instagram, facebook, youtube },
+          seoDefaults: {
+            title: seoTitle,
+            description: seoDescription,
+            keywords: seoKeywords
+              .split(',')
+              .map((k) => k.trim())
+              .filter(Boolean),
+            ogImage,
+            canonicalDomain,
+          },
+          testimonials,
+        }
+      : {}),
+    ...(canManageAppearance ? { theme } : {}),
+    ...(canManageVisibility ? { sectionVisibility } : {}),
   });
+
+  const toggleVisibilityKey = (key: keyof SectionVisibility) => {
+    setSectionVisibility((prev) => {
+      const nextVal = !prev[key];
+      if (key === 'heroSection') {
+        setHeroIsActive(nextVal);
+      }
+      return { ...prev, [key]: nextVal };
+    });
+  };
+
+  const resetAppearanceAndVisibilityDefaults = () => {
+    setLogoDisplayMode('both');
+    setTheme('default_red');
+    setSectionVisibility({ ...DEFAULT_SECTION_VISIBILITY });
+    setHeroIsActive(true);
+    showToast('Logo mode, theme & visibility reset in editor. Click Publish Live or Save Draft to apply.', 'info');
+  };
 
   const draftMut = useMutation({
     mutationFn: () => adminService.saveCmsDraft(buildPayload()),
@@ -294,6 +461,8 @@ export function AdminContentPage() {
         {(
           [
             ['hero', 'Hero & Logo'],
+            ['appearance', 'Themes & Appearance'],
+            ['visibility', 'Show / Hide Sections'],
             ['about', 'About & Showroom Photos'],
             ['claims', 'Owner Claims Checklist'],
             ['banners', 'Banners'],
@@ -317,6 +486,144 @@ export function AdminContentPage() {
         ))}
       </div>
 
+      {/* Live Website Appearance Preview (Always visible on design/layout tabs) */}
+      {(tab === 'hero' || tab === 'appearance' || tab === 'visibility') && (
+        <Card className="space-y-3 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display text-lg font-bold uppercase text-ink">
+                Live Website Preview
+              </h2>
+              <p className="text-xs text-muted">
+                Updates immediately as you change logo display mode, section visibility, theme, or hero text.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Badge variant="neutral">Theme: {THEME_OPTIONS.find((t) => t.id === theme)?.name || theme}</Badge>
+              <Badge variant="reserved">
+                Logo: {LOGO_MODES.find((m) => m.id === logoDisplayMode)?.label || logoDisplayMode}
+              </Badge>
+            </div>
+          </div>
+
+          <div
+            data-theme={theme}
+            className="ssap-themed-public overflow-hidden rounded-card border border-border bg-canvas text-ink shadow-card"
+          >
+            {/* Preview Header */}
+            <div className="flex items-center justify-between border-b border-white/10 bg-charcoal px-4 py-3 text-white">
+              <BrandLogo
+                variant="light"
+                logoUrl={logo?.url}
+                mode={logoDisplayMode}
+                showLogo={sectionVisibility.headerLogo}
+                showWordmark={sectionVisibility.headerWordmark}
+                disableLink
+              />
+              {!sectionVisibility.headerLogo && !sectionVisibility.headerWordmark && (
+                <span className="text-[11px] italic text-white/50">Logo &amp; wordmark hidden</span>
+              )}
+              <div className="hidden items-center gap-3 text-[11px] text-white/75 sm:flex">
+                <span>Home</span>
+                <span>Explore Bikes</span>
+                <span>Compare</span>
+                <span>Contact</span>
+              </div>
+            </div>
+
+            {/* Preview Hero */}
+            {sectionVisibility.heroSection ? (
+              <div className="relative overflow-hidden bg-charcoal px-5 py-6 text-white">
+                {sectionVisibility.heroBackgroundImage && heroImage?.url && (
+                  <img
+                    src={heroImage.url}
+                    alt=""
+                    className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35"
+                  />
+                )}
+                <div className="relative z-10 max-w-lg space-y-2">
+                  {sectionVisibility.heroTitle && (
+                    <p className="font-display text-2xl font-bold uppercase tracking-tight text-white">
+                      {heroTitle || 'Find Your Perfect Ride.'}
+                    </p>
+                  )}
+                  {sectionVisibility.heroDescription && (
+                    <p className="text-xs leading-relaxed text-white/80">
+                      {heroDescription ||
+                        'Explore new and second-hand motorcycles and scooters at SHREE SHAYONA AUTO POINT, Katargam, Surat.'}
+                    </p>
+                  )}
+                  {sectionVisibility.heroCtaButtons && (
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      <span className="inline-flex rounded-btn bg-accent px-3 py-1.5 text-[11px] font-semibold text-white">
+                        {heroCtaLabel || 'Browse Inventory'}
+                      </span>
+                      <span className="inline-flex rounded-btn bg-[#16A34A] px-3 py-1.5 text-[11px] font-semibold text-white">
+                        WhatsApp Us
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="border-b border-border bg-surface px-4 py-2 text-center text-[11px] text-muted">
+                Hero Section hidden — next enabled section moves cleanly to top
+              </div>
+            )}
+
+            {/* Preview Body Blocks */}
+            <div className="grid gap-2 bg-canvas p-4 sm:grid-cols-3">
+              {sectionVisibility.trustStrip && (
+                <div className="rounded-btn border border-border bg-ink px-3 py-2 text-[11px] font-medium text-white sm:col-span-3">
+                  Showroom Highlights Strip
+                </div>
+              )}
+              {sectionVisibility.featuredVehicles && (
+                <div className="rounded-btn border border-border bg-surface p-3 text-xs font-semibold text-ink">
+                  Featured Vehicles Grid
+                </div>
+              )}
+              {sectionVisibility.categoriesSection && (
+                <div className="rounded-btn border border-border bg-surface p-3 text-xs font-semibold text-ink">
+                  Browse By Category
+                </div>
+              )}
+              {sectionVisibility.recentVehicles && (
+                <div className="rounded-btn border border-border bg-surface p-3 text-xs font-semibold text-ink">
+                  Recently Added Bikes
+                </div>
+              )}
+              {sectionVisibility.whyChooseUs && (
+                <div className="rounded-btn border border-border bg-charcoal p-3 text-xs font-semibold text-white">
+                  Why Choose Us
+                </div>
+              )}
+              {sectionVisibility.howItWorks && (
+                <div className="rounded-btn border border-border bg-surface p-3 text-xs font-semibold text-ink">
+                  How It Works
+                </div>
+              )}
+              {sectionVisibility.aboutSection && (
+                <div className="rounded-btn border border-border bg-surface p-3 text-xs font-semibold text-ink">
+                  About Showroom
+                </div>
+              )}
+              {sectionVisibility.contactSection && (
+                <div className="rounded-btn border border-border bg-surface p-3 text-xs font-semibold text-ink sm:col-span-3">
+                  Visit Showroom &amp; Map Section
+                </div>
+              )}
+            </div>
+
+            {sectionVisibility.footerSection && (
+              <div className="border-t border-white/10 bg-charcoal px-4 py-2.5 text-[11px] text-white/75">
+                Footer • Shree Shayona Auto Point, Katargam, Surat
+              </div>
+            )}
+          </div>
+        </Card>
+      )}
+
       {/* Hero & Logo Tab */}
       {tab === 'hero' && (
         <div className="space-y-5">
@@ -324,33 +631,65 @@ export function AdminContentPage() {
             <div className="flex items-center gap-3 rounded-card border border-status-warning/40 bg-status-warning/10 px-4 py-3 text-sm text-ink">
               <AlertCircle className="h-4 w-4 shrink-0 text-status-warning" aria-hidden="true" />
               <span>
-                <strong>Upload hero photo in Admin → Content.</strong> Until a hero photo is uploaded, the public homepage displays the dark SHREE SHAYONA AUTO POINT wordmark fallback.
+                Until a hero photo is uploaded below, the public homepage displays the dark SHREE SHAYONA AUTO POINT wordmark fallback.
               </span>
             </div>
           )}
 
-          <Card className="space-y-4 p-6">
+          <Card className="space-y-5 p-6">
             <div>
               <h2 className="font-display text-xl font-bold uppercase text-ink">
-                Showroom Logo &amp; Wordmark
+                Showroom Logo Display Mode &amp; Upload
               </h2>
               <p className="text-xs text-muted">
-                Upload a transparent PNG or SVG dealership logo for the header and footer. When empty, a crisp SHREE SHAYONA AUTO POINT · SURAT wordmark is displayed.
+                Choose how your showroom emblem and wordmark appear across header, footer, and maintenance pages.
               </p>
             </div>
+
+            <div className="grid gap-3 sm:grid-cols-3">
+              {LOGO_MODES.map((modeOpt) => {
+                const selected = logoDisplayMode === modeOpt.id;
+                return (
+                  <button
+                    key={modeOpt.id}
+                    type="button"
+                    disabled={!canEditContent}
+                    onClick={() => setLogoDisplayMode(modeOpt.id)}
+                    className={`flex flex-col items-start rounded-card border p-3.5 text-left transition-colors ${
+                      selected
+                        ? 'border-charcoal bg-charcoal text-white'
+                        : 'border-border bg-surface text-ink hover:bg-canvas'
+                    }`}
+                  >
+                    <span className="text-sm font-semibold">{modeOpt.label}</span>
+                    <span className={`mt-1 text-xs ${selected ? 'text-white/75' : 'text-muted'}`}>
+                      {modeOpt.description}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
             <div className="grid gap-5 sm:grid-cols-2 sm:items-center">
               <SingleImageUpload
                 value={logo}
                 onChange={setLogo}
                 folder="/shree-shayona-auto-point/branding"
-                label="Upload Logo (PNG / SVG)"
+                label="Upload Custom Logo (PNG / SVG, defaults to /assets/logo.png)"
                 allowSvg
               />
               <div className="rounded-card border border-white/10 bg-charcoal px-5 py-4 text-white">
                 <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-white/60">
-                  Live Header Preview
+                  Selected Header Brand Mode
                 </p>
-                <BrandLogo variant="light" logoUrl={logo?.url} />
+                <BrandLogo
+                  variant="light"
+                  logoUrl={logo?.url}
+                  mode={logoDisplayMode}
+                  showLogo={sectionVisibility.headerLogo}
+                  showWordmark={sectionVisibility.headerWordmark}
+                  disableLink
+                />
               </div>
             </div>
           </Card>
@@ -362,11 +701,16 @@ export function AdminContentPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <label className="mb-1 block text-xs font-semibold text-ink">Hero Headline</label>
-                <Input value={heroTitle} onChange={(e) => setHeroTitle(e.target.value)} />
+                <Input
+                  disabled={!canEditContent}
+                  value={heroTitle}
+                  onChange={(e) => setHeroTitle(e.target.value)}
+                />
               </div>
               <div className="sm:col-span-2">
                 <label className="mb-1 block text-xs font-semibold text-ink">Hero Description</label>
                 <Textarea
+                  disabled={!canEditContent}
                   value={heroDescription}
                   onChange={(e) => setHeroDescription(e.target.value)}
                   className="min-h-[84px]"
@@ -374,11 +718,19 @@ export function AdminContentPage() {
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-ink">CTA Label</label>
-                <Input value={heroCtaLabel} onChange={(e) => setHeroCtaLabel(e.target.value)} />
+                <Input
+                  disabled={!canEditContent}
+                  value={heroCtaLabel}
+                  onChange={(e) => setHeroCtaLabel(e.target.value)}
+                />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-ink">CTA Destination</label>
-                <Input value={heroCtaLink} onChange={(e) => setHeroCtaLink(e.target.value)} />
+                <Input
+                  disabled={!canEditContent}
+                  value={heroCtaLink}
+                  onChange={(e) => setHeroCtaLink(e.target.value)}
+                />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-ink">
@@ -403,6 +755,7 @@ export function AdminContentPage() {
               <div>
                 <label className="mb-1 block text-xs font-semibold text-ink">Focal Point</label>
                 <select
+                  disabled={!canEditContent}
                   value={heroFocalPoint}
                   onChange={(e) => setHeroFocalPoint(e.target.value as typeof heroFocalPoint)}
                   className="min-h-[44px] w-full rounded-btn border border-border bg-surface px-3 text-sm"
@@ -417,8 +770,12 @@ export function AdminContentPage() {
               <label className="flex cursor-pointer items-center gap-2 pt-6 text-sm">
                 <input
                   type="checkbox"
+                  disabled={!canManageVisibility && !canEditContent}
                   checked={heroIsActive}
-                  onChange={(e) => setHeroIsActive(e.target.checked)}
+                  onChange={(e) => {
+                    setHeroIsActive(e.target.checked);
+                    setSectionVisibility((prev) => ({ ...prev, heroSection: e.target.checked }));
+                  }}
                   className="h-4 w-4 accent-[#2563EB]"
                 />
                 <span>Hero Section Active</span>
@@ -426,6 +783,122 @@ export function AdminContentPage() {
             </div>
           </Card>
         </div>
+      )}
+
+      {/* Themes & Appearance Tab */}
+      {tab === 'appearance' && (
+        <Card className="space-y-5 p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-display text-xl font-bold uppercase text-ink">
+                Website Theme &amp; Color Palette
+              </h2>
+              <p className="text-xs text-muted">
+                Choose a curated dealership theme. Remember to click Save Draft or Publish Live to persist your selection.
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={resetAppearanceAndVisibilityDefaults}
+            >
+              <RotateCcw className="h-4 w-4" aria-hidden="true" />
+              Reset to Default
+            </Button>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {THEME_OPTIONS.map((t) => {
+              const selected = theme === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  disabled={!canManageAppearance}
+                  onClick={() => setTheme(t.id)}
+                  className={`flex flex-col justify-between rounded-card border p-4 text-left transition-all ${
+                    selected
+                      ? 'border-charcoal ring-2 ring-accent bg-canvas'
+                      : 'border-border bg-surface hover:bg-canvas/50'
+                  }`}
+                >
+                  <div>
+                    <div className="mb-3 flex h-10 overflow-hidden rounded-btn border border-border">
+                      <span className="flex-1" style={{ backgroundColor: t.swatches[0] }} />
+                      <span className="flex-1" style={{ backgroundColor: t.swatches[1] }} />
+                      <span className="w-8" style={{ backgroundColor: t.swatches[2] }} />
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="font-semibold text-ink">{t.name}</p>
+                      {selected && <Badge variant="available">Selected</Badge>}
+                    </div>
+                    <p className="mt-1 text-xs text-muted">{t.description}</p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </Card>
+      )}
+
+      {/* Show / Hide Sections Tab */}
+      {tab === 'visibility' && (
+        <Card className="space-y-5 p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-display text-xl font-bold uppercase text-ink">
+                Show / Hide Website Sections &amp; Elements
+              </h2>
+              <p className="text-xs text-muted">
+                Toggle sections or header branding on or off without leaving empty gaps. Click Publish Live to apply to visitors.
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={!canManageVisibility}
+              onClick={resetAppearanceAndVisibilityDefaults}
+            >
+              <RotateCcw className="h-4 w-4" aria-hidden="true" />
+              Reset to Default
+            </Button>
+          </div>
+
+          <div className="space-y-5">
+            {VISIBILITY_GROUPS.map((group) => (
+              <div key={group.group} className="space-y-2.5">
+                <p className="text-xs font-bold uppercase tracking-wider text-muted">
+                  {group.group}
+                </p>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {group.items.map((item) => {
+                    const checked = sectionVisibility[item.key] !== false;
+                    return (
+                      <label
+                        key={item.key}
+                        className="flex cursor-pointer items-start justify-between gap-3 rounded-btn border border-border bg-surface p-3.5 hover:bg-canvas/50"
+                      >
+                        <div>
+                          <span className="block text-sm font-semibold text-ink">{item.label}</span>
+                          <span className="block text-xs text-muted">{item.hint}</span>
+                        </div>
+                        <input
+                          type="checkbox"
+                          disabled={!canManageVisibility}
+                          checked={checked}
+                          onChange={() => toggleVisibilityKey(item.key)}
+                          className="mt-1 h-4 w-4 shrink-0 accent-[#E5391F]"
+                        />
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
       )}
 
       {/* Banners Tab */}
@@ -868,22 +1341,45 @@ export function AdminContentPage() {
 
       {/* Preview Modal */}
       <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Homepage Draft Preview</DialogTitle>
-            <Badge variant="warning">Unpublished Draft Preview</Badge>
+            <DialogTitle>Homepage Draft Preview ({THEME_OPTIONS.find((t) => t.id === theme)?.name || theme})</DialogTitle>
+            <Badge variant="warning">Draft Appearance Preview</Badge>
           </DialogHeader>
-          <div className="space-y-4 rounded-card bg-charcoal p-6 text-white">
-            <h2 className="font-display text-3xl font-bold uppercase">{heroTitle || 'Hero Title'}</h2>
-            <p className="text-sm text-white/80">{heroDescription}</p>
-            <span className="inline-block rounded-btn bg-accent px-4 py-2 text-xs font-semibold">
-              {heroCtaLabel}
-            </span>
-          </div>
-          <div className="rounded-card border border-border p-4">
-            <p className="text-xs font-bold uppercase text-muted">About Preview</p>
-            <p className="mt-1 font-semibold text-ink">{aboutHeading}</p>
-            <p className="mt-1 text-xs text-muted">{aboutBody}</p>
+          <div data-theme={theme} className="ssap-themed-public space-y-3 rounded-card border border-border bg-canvas p-4 text-ink">
+            <div className="flex items-center justify-between rounded-btn bg-charcoal px-4 py-2.5 text-white">
+              <BrandLogo
+                variant="light"
+                logoUrl={logo?.url}
+                mode={logoDisplayMode}
+                showLogo={sectionVisibility.headerLogo}
+                showWordmark={sectionVisibility.headerWordmark}
+                disableLink
+              />
+              <span className="text-[11px] text-white/70">Navigation Preview</span>
+            </div>
+            {sectionVisibility.heroSection && (
+              <div className="space-y-3 rounded-card bg-charcoal p-5 text-white">
+                {sectionVisibility.heroTitle && (
+                  <h2 className="font-display text-3xl font-bold uppercase">{heroTitle || 'Hero Title'}</h2>
+                )}
+                {sectionVisibility.heroDescription && (
+                  <p className="text-sm text-white/80">{heroDescription}</p>
+                )}
+                {sectionVisibility.heroCtaButtons && (
+                  <span className="inline-block rounded-btn bg-accent px-4 py-2 text-xs font-semibold">
+                    {heroCtaLabel}
+                  </span>
+                )}
+              </div>
+            )}
+            {sectionVisibility.aboutSection && (
+              <div className="rounded-card border border-border bg-surface p-4">
+                <p className="text-xs font-bold uppercase text-muted">About Preview</p>
+                <p className="mt-1 font-semibold text-ink">{aboutHeading}</p>
+                <p className="mt-1 text-xs text-muted">{aboutBody}</p>
+              </div>
+            )}
           </div>
         </DialogContent>
       </Dialog>

@@ -1,4 +1,3 @@
-
 # Dependencies
 node_modules/
 **/node_modules/
@@ -9,9 +8,19 @@ node_modules/
 !.env.example
 !.env.sample
 
-# Build output
+# Build outputs & caches
 dist/
+**/dist/
 build/
+**/build/
+.vite/
+**/.vite/
+.cache/
+**/.cache/
+.eslintcache
+*.tsbuildinfo
+
+# Test & coverage outputs
 coverage/
 playwright-report/
 test-results/
@@ -19,20 +28,34 @@ test-results/
 # Logs
 *.log
 logs/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
 
-# OS / Editor
+# Temporary & backup files
+*.tmp
+*.temp
+*.bak
+*.swp
+.temp/
+
+# Private uploads & runtime storage
+uploads/
+private/
+server/uploads/
+client/public/uploads/
+
+# Database dumps & local DB files
+*.dump
+*.sqlite
+*.db
+
+# OS & Editor files
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
 
-# Temporary files
-*.tmp
-*.bak
-
-# Private backups and database files
-*.dump
-*.sqlite
-*.db
-
+# Local-only assets & agent runtime hooks
 /bikes_images/
+.github/modernize/

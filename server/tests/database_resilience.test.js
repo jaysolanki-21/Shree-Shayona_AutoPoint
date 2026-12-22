@@ -37,10 +37,10 @@ describe('MongoDB Startup Validation, Error Classification & 503 Readiness Guard
   });
 
   test('redactMongoUri masks credentials and classifyMongoError categorizes failure modes', () => {
-    const redacted = redactMongoUri('mongodb+srv://myuser:SuperSecret123@cluster0.ejd5yqf.mongodb.net/test');
+    const redacted = redactMongoUri('mongodb+srv://myuser:SuperSecret123@cluster0.example.mongodb.net/test');
     expect(redacted).not.toContain('myuser');
     expect(redacted).not.toContain('SuperSecret123');
-    expect(redacted).toContain('***:***@cluster0.ejd5yqf.mongodb.net/test');
+    expect(redacted).toContain('***:***@cluster0.example.mongodb.net/test');
 
     expect(classifyMongoError({ code: 'MISSING_MONGODB_URI', message: 'missing' }).category).toBe(
       'Missing Configuration'
@@ -89,5 +89,27 @@ describe('MongoDB Startup Validation, Error Classification & 503 Readiness Guard
 
     const settingsUp = await request(app).get('/api/settings/public').expect(200);
     expect(settingsUp.body.success).toBe(true);
+  });
+
+  test('deduplicates concurrent connectDB calls and classifies server port EACCES/EADDRINUSE errors cleanly', async () => {
+    await disconnectDB();
+    const spy = jest.spyOn(mongoose, 'connect');
+
+    const [c1, c2] = await Promise.all([
+      connectDB(process.env.MONGODB_URI),
+      connectDB(process.env.MONGODB_URI),
+    ]);
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(c1).toBe(c2);
+    spy.mockRestore();
+
+    const { classifyServerError } = require('../src/server');
+    const eacces = classifyServerError({ code: 'EACCES', message: 'listen EACCES: permission denied 0.0.0.0:5000' }, 5000);
+    expect(eacces.category).toMatch(/EACCES/);
+    expect(eacces.diagnostic).toContain('5000');
+
+    const eaddr = classifyServerError({ code: 'EADDRINUSE', message: 'listen EADDRINUSE: address already in use' }, 5500);
+    expect(eaddr.category).toMatch(/EADDRINUSE/);
+    expect(eaddr.diagnostic).toContain('5500');
   });
 });

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   Bike,
+  FileDown,
   LayoutGrid,
   List,
   PanelLeftClose,
@@ -16,7 +17,9 @@ import { WhatsAppIcon } from '@/components/common/WhatsAppIcon';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Card } from '@/components/ui/Card';
+import { useToast } from '@/components/ui/Toast';
 import { usePublicSettings, usePublicVehicles } from '@/hooks/usePublicData';
+import { publicService } from '@/services/publicService';
 import { buildWhatsAppUrl } from '@/utils/formatters';
 import { cn } from '@/utils/cn';
 import { useVehicleFilters } from '@/features/inventory/useVehicleFilters';
@@ -44,9 +47,28 @@ export function InventoryPage() {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>(loadPreferredView);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [downloadingCatalogue, setDownloadingCatalogue] = useState(false);
+  const { showToast } = useToast();
 
   const { data: settings } = usePublicSettings();
   const { data, isLoading, isError, refetch } = usePublicVehicles(apiQuery);
+
+  const handleDownloadCatalogue = async () => {
+    setDownloadingCatalogue(true);
+    try {
+      await publicService.downloadCataloguePdf();
+      showToast('Shree Shayona Auto Point PDF catalogue is ready.', 'success');
+    } catch (err) {
+      showToast(
+        err instanceof Error
+          ? err.message
+          : 'Unable to generate PDF catalogue right now. Please try again.',
+        'error'
+      );
+    } finally {
+      setDownloadingCatalogue(false);
+    }
+  };
 
   // Keep search input synced on browser back/forward or Clear All
   useEffect(() => {
@@ -87,14 +109,27 @@ export function InventoryPage() {
       />
 
       <section className="bg-charcoal text-white">
-        <div className="mx-auto max-w-container px-4 py-12 sm:px-6">
-          <p className="section-label">Live Showroom Stock</p>
-          <h1 className="mt-1 font-display text-4xl font-bold uppercase tracking-tight sm:text-5xl">
-            Explore Our Collection
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm text-white/75 sm:text-base">
-            Find the right motorcycle or scooter that matches your needs and budget.
-          </p>
+        <div className="mx-auto flex max-w-container flex-col justify-between gap-4 px-4 py-12 sm:flex-row sm:items-end sm:px-6">
+          <div>
+            <p className="section-label">Live Showroom Stock</p>
+            <h1 className="mt-1 font-display text-4xl font-bold uppercase tracking-tight sm:text-5xl">
+              Explore Our Collection
+            </h1>
+            <p className="mt-2 max-w-2xl text-sm text-white/75 sm:text-base">
+              Find the right motorcycle or scooter that matches your needs and budget.
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="primary"
+            size="default"
+            disabled={downloadingCatalogue}
+            onClick={handleDownloadCatalogue}
+            className="shrink-0 shadow-card"
+          >
+            <FileDown className="h-4 w-4" aria-hidden="true" />
+            {downloadingCatalogue ? 'Preparing PDF Catalogue...' : 'Download Vehicle Catalogue'}
+          </Button>
         </div>
       </section>
 

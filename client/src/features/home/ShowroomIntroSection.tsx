@@ -42,11 +42,18 @@ export function ShowroomIntroSection({ settings }: ShowroomIntroSectionProps) {
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
   const [photoFailed, setPhotoFailed] = useState<Record<number, boolean>>({});
   const currentPhoto = showroomImages[activePhotoIndex];
+  const showAbout = settings?.sectionVisibility?.aboutSection !== false;
+  const showContact = settings?.sectionVisibility?.contactSection !== false;
+
+  if (!showAbout && !showContact) {
+    return null;
+  }
 
   return (
     <>
       {/* Part A: Photo-led Split About & Showroom Section */}
-      <section className="border-t border-border bg-surface">
+      {showAbout && (
+      <section data-reveal="up" className="border-t border-border bg-surface">
         <div className="mx-auto grid max-w-container items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-12">
           <div className="lg:col-span-6">
             {currentPhoto?.url && !photoFailed[activePhotoIndex] ? (
@@ -147,9 +154,11 @@ export function ShowroomIntroSection({ settings }: ShowroomIntroSectionProps) {
           </div>
         </div>
       </section>
+      )}
 
       {/* Part B: Visit Showroom & Embedded Map */}
-      <section className="border-t border-border bg-canvas">
+      {showContact && (
+      <section data-reveal="up" className="border-t border-border bg-canvas">
         <div className="mx-auto grid max-w-container gap-8 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:items-stretch">
           <div className="flex flex-col justify-between rounded-card border border-border bg-surface p-6 shadow-card lg:col-span-5">
             <div>
@@ -237,6 +246,7 @@ export function ShowroomIntroSection({ settings }: ShowroomIntroSectionProps) {
           </div>
         </div>
       </section>
+      )}
     </>
   );
 }

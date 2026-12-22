@@ -1,10 +1,10 @@
 const asyncHandler = require('../utils/asyncHandler');
 const { sendResponse } = require('../utils/apiResponse');
-const { hasPermission } = require('../config/permissions');
+const { checkUserPermission } = require('../middleware/rbac');
 const vehicleService = require('../services/vehicleService');
 
 const listVehicles = asyncHandler(async (req, res) => {
-  const includeSensitive = hasPermission(req.user.role, 'vehicle:read:sensitive');
+  const includeSensitive = checkUserPermission(req.user, 'vehicle:read:sensitive');
   const { items, meta } = await vehicleService.listAdminVehicles(req.query, includeSensitive);
   return sendResponse(res, {
     statusCode: 200,
@@ -15,7 +15,7 @@ const listVehicles = asyncHandler(async (req, res) => {
 });
 
 const getVehicle = asyncHandler(async (req, res) => {
-  const includeSensitive = hasPermission(req.user.role, 'vehicle:read:sensitive');
+  const includeSensitive = checkUserPermission(req.user, 'vehicle:read:sensitive');
   const vehicle = await vehicleService.getAdminVehicleById(req.params.id, includeSensitive);
   return sendResponse(res, {
     statusCode: 200,

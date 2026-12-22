@@ -38,15 +38,15 @@ export function HowItWorksSection({ settings }: HowItWorksSectionProps) {
   ];
 
   return (
-    <section className="mx-auto max-w-container px-4 py-14 sm:px-6">
+    <section data-reveal="up" className="mx-auto max-w-container px-4 py-14 sm:px-6">
       <div className="max-w-2xl">
         <p className="section-label">Simple Process</p>
         <h2 className="section-heading mt-1">{t('howTitle')}</h2>
       </div>
 
-      <ol className="mt-10 grid gap-8 md:grid-cols-2 lg:grid-cols-4">
+      <ol data-reveal-stagger className="mt-10 grid gap-8 md:grid-cols-2 lg:grid-cols-4">
         {steps.map((item, idx) => (
-          <li key={item.step} className="relative flex flex-col">
+          <li key={item.step} data-reveal="up" className="relative flex flex-col">
             <div className="flex items-center gap-3">
               <span className="tabular-nums flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-charcoal font-display text-lg font-bold text-white">
                 {item.step}

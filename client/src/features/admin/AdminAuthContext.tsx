@@ -3,7 +3,6 @@ import { io, type Socket } from 'socket.io-client';
 import { useQueryClient } from '@tanstack/react-query';
 import { adminService, type AdminUser } from '@/services/adminService';
 import { getAccessToken } from '@/services/adminClient';
-import { SOCKET_URL } from '@/config/env';
 import { useToast } from '@/components/ui/Toast';
 
 type SocketStatus = 'connected' | 'reconnecting' | 'disconnected';
@@ -20,6 +19,86 @@ interface AdminAuthContextValue {
 }
 
 const AdminAuthContext = React.createContext<AdminAuthContextValue | null>(null);
+
+const PERMISSION_ALIASES: Record<string, string[]> = {
+  'dashboard:read': ['dashboard.view'],
+  'dashboard.view': ['dashboard:read'],
+  'vehicle:read': ['vehicles.view'],
+  'vehicles.view': ['vehicle:read'],
+  'vehicle:write': ['vehicles.create', 'vehicles.update'],
+  'vehicles.create': ['vehicle:write'],
+  'vehicles.update': ['vehicle:write'],
+  'vehicle:publish': ['vehicles.publish'],
+  'vehicles.publish': ['vehicle:publish'],
+  'vehicle:delete': ['vehicles.delete'],
+  'vehicles.delete': ['vehicle:delete'],
+  'vehicle:restore': ['vehicles.restore'],
+  'vehicles.restore': ['vehicle:restore'],
+  'vehicle:read:sensitive': ['vehicles.view_sensitive'],
+  'vehicles.view_sensitive': ['vehicle:read:sensitive'],
+  'enquiry:read': ['enquiries.view_all'],
+  'enquiries.view_all': ['enquiry:read'],
+  'enquiry:read:assigned': ['enquiries.view_assigned'],
+  'enquiries.view_assigned': ['enquiry:read:assigned'],
+  'enquiry:write': ['enquiries.update', 'enquiries.create'],
+  'enquiries.update': ['enquiry:write'],
+  'enquiries.create': ['enquiry:write'],
+  'enquiry:status:assigned': ['enquiries.update_assigned'],
+  'enquiries.update_assigned': ['enquiry:status:assigned'],
+  'enquiry:assign': ['enquiries.assign'],
+  'enquiries.assign': ['enquiry:assign'],
+  'enquiry:note': ['enquiries.note'],
+  'enquiries.note': ['enquiry:note'],
+  'enquiry:followup': ['enquiries.followup'],
+  'enquiries.followup': ['enquiry:followup'],
+  'enquiry:reopen': ['enquiries.reopen'],
+  'enquiries.reopen': ['enquiry:reopen'],
+  'enquiry:export': ['enquiries.export'],
+  'enquiries.export': ['enquiry:export'],
+  'enquiry:delete': ['enquiries.delete'],
+  'enquiries.delete': ['enquiry:delete'],
+  'catalog:read': ['catalog.view'],
+  'catalog.view': ['catalog:read'],
+  'catalog:write': ['catalog.manage'],
+  'catalog.manage': ['catalog:write'],
+  'sale:read': ['sales.view'],
+  'sales.view': ['sale:read'],
+  'sale:write': ['sales.create'],
+  'sales.create': ['sale:write'],
+  'sale:reverse': ['sales.reverse'],
+  'sales.reverse': ['sale:reverse'],
+  'content:manage': ['content.view', 'content.update', 'content.manage_visibility', 'appearance.manage'],
+  'content.view': ['content:manage', 'content.update', 'content.manage_visibility', 'appearance.manage'],
+  'content.update': ['content:manage'],
+  'content.manage_visibility': ['content:manage'],
+  'appearance.manage': ['content:manage'],
+  'user:read': ['staff.view'],
+  'staff.view': ['user:read'],
+  'user:write': ['staff.manage', 'staff.create', 'staff.update', 'staff.delete', 'staff.assign_roles'],
+  'staff.manage': ['user:write'],
+  'staff.create': ['user:write'],
+  'staff.update': ['user:write'],
+  'staff.delete': ['user:write'],
+  'staff.assign_roles': ['user:write'],
+  'report:read': ['reports.view', 'reports.download_pdf', 'reports.export'],
+  'reports.view': ['report:read'],
+  'reports.download_pdf': ['report:read'],
+  'reports.export': ['report:read'],
+  'settings:read': ['system.settings_view'],
+  'system.settings_view': ['settings:read'],
+  'settings:write': ['system.settings'],
+  'system.settings': ['settings:write'],
+  'audit:read': ['audit_logs.view'],
+  'audit_logs.view': ['audit:read'],
+};
+
+const matchesPermission = (userPermissions: string[], required: string): boolean => {
+  if (userPermissions.includes('*') || userPermissions.includes(required)) {
+    return true;
+  }
+  const aliases = PERMISSION_ALIASES[required] || [];
+  return aliases.some((alias) => userPermissions.includes(alias));
+};
 
 const SOUND_STORAGE_KEY = 'ssap_notif_sound_enabled';
 
@@ -100,7 +179,8 @@ export function AdminAuthProvider({ children }: { children: React.ReactNode }) {
       return undefined;
     }
 
-    const socket = io(SOCKET_URL, {
+    const socketUrl = import.meta.env.VITE_SOCKET_URL || window.location.origin;
+    const socket = io(socketUrl, {
       auth: { token },
       withCredentials: true,
       transports: ['websocket', 'polling'],
@@ -229,9 +309,9 @@ export function AdminAuthProvider({ children }: { children: React.ReactNode }) {
       if (!user) return false;
       if (user.permissions.includes('*')) return true;
       if (Array.isArray(perm)) {
-        return perm.some((p) => user.permissions.includes(p));
+        return perm.some((p) => matchesPermission(user.permissions, p));
       }
-      return user.permissions.includes(perm);
+      return matchesPermission(user.permissions, perm);
     },
     [user]
   );

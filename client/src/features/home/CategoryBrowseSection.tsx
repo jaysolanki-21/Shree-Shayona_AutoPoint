@@ -87,7 +87,10 @@ export function CategoryBrowseSection() {
   const secondaryCategories = categories.filter((c) => !primaryIds.has(c._id));
 
   return (
-    <section className="mx-auto max-w-container px-4 py-14 sm:px-6">
+    <section
+      data-reveal="up"
+      className="mx-auto max-w-container px-4 py-14 sm:px-6"
+    >
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
           <p className="section-label">Vehicle Categories</p>
