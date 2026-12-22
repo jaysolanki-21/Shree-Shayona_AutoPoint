@@ -20,7 +20,7 @@ import { resolveBusinessContact } from '@/constants/businessInfo';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { BikeLoader } from '@/components/common/BikeLoader';
 import { useToast } from '@/components/ui/Toast';
 import { EnquiryForm } from '@/features/contact/EnquiryForm';
 import { VehicleGallery } from '@/features/vehicleDetail/VehicleGallery';
@@ -151,12 +151,12 @@ export function VehicleDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="mx-auto max-w-container space-y-6 px-4 py-10 sm:px-6">
-        <Skeleton className="h-6 w-64" />
-        <div className="grid gap-8 lg:grid-cols-12">
-          <Skeleton className="aspect-[16/10] w-full rounded-card lg:col-span-7" />
-          <Skeleton className="h-[460px] w-full rounded-card lg:col-span-5" />
-        </div>
+      <div className="mx-auto max-w-container px-4 py-10 sm:px-6">
+        <BikeLoader
+          variant="section"
+          label="Loading two-wheeler details..."
+          sublabel="Fetching showroom photos & full specifications"
+        />
       </div>
     );
   }

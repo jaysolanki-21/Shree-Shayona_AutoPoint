@@ -6,11 +6,11 @@ import {
   ArrowLeft,
   Check,
   Eye,
-  Loader2,
   Monitor,
   Save,
   Smartphone,
 } from 'lucide-react';
+import { BikeLoader, BikeWheelSpinner } from '@/components/common/BikeLoader';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -335,7 +335,13 @@ export function AdminVehicleFormPage() {
   };
 
   if (isEdit && loadingExisting) {
-    return <p className="text-sm text-muted">Loading vehicle details...</p>;
+    return (
+      <BikeLoader
+        variant="section"
+        label="Loading vehicle details..."
+        sublabel="Fetching gallery, pricing & specifications"
+      />
+    );
   }
 
   const watchedValues = watch();
@@ -859,7 +865,7 @@ export function AdminVehicleFormPage() {
               </Button>
               <Button type="submit" variant="dark" size="sm" disabled={saveMut.isPending}>
                 {saveMut.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <BikeWheelSpinner size="sm" />
                 ) : (
                   <Save className="h-4 w-4" />
                 )}

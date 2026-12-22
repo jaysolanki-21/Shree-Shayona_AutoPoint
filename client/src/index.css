@@ -166,3 +166,126 @@
     @apply font-display text-3xl font-bold uppercase tracking-tight text-ink sm:text-5xl;
   }
 }
+
+/* Bike-themed loading & route transition animations */
+@keyframes ssap-wheel-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ssap-bike-ride {
+  0% {
+    transform: translateY(0px) rotate(-0.6deg);
+  }
+  50% {
+    transform: translateY(-2px) rotate(0.4deg);
+  }
+  100% {
+    transform: translateY(0.5px) rotate(-0.3deg);
+  }
+}
+
+@keyframes ssap-road-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-48px);
+  }
+}
+
+@keyframes ssap-wind-streak {
+  0% {
+    transform: translateX(18px) scaleX(0.6);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateX(-46px) scaleX(1.2);
+    opacity: 0;
+  }
+}
+
+@keyframes ssap-route-sweep {
+  0% {
+    transform: translateX(-10%);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(108vw);
+    opacity: 0;
+  }
+}
+
+@keyframes ssap-page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ssap-wheel-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ssap-wheel-spin 0.55s linear infinite;
+}
+
+.ssap-bike-chassis {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ssap-bike-ride 0.45s ease-in-out infinite alternate;
+}
+
+.ssap-road-dashes {
+  animation: ssap-road-scroll 0.42s linear infinite;
+}
+
+.ssap-wind-1 {
+  animation: ssap-wind-streak 0.65s linear infinite;
+}
+
+.ssap-wind-2 {
+  animation: ssap-wind-streak 0.65s linear 0.22s infinite;
+}
+
+.ssap-wind-3 {
+  animation: ssap-wind-streak 0.65s linear 0.44s infinite;
+}
+
+.ssap-route-rider {
+  animation: ssap-route-sweep 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.ssap-page-enter {
+  animation: ssap-page-enter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ssap-wheel-spin,
+  .ssap-bike-chassis,
+  .ssap-road-dashes,
+  .ssap-wind-1,
+  .ssap-wind-2,
+  .ssap-wind-3,
+  .ssap-route-rider,
+  .ssap-page-enter {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -12,6 +12,7 @@ import {
   Search,
   Table2,
 } from 'lucide-react';
+import { BikeLoader } from '@/components/common/BikeLoader';
 import { Card } from '@/components/ui/Card';
 import { WhatsAppIcon } from '@/components/common/WhatsAppIcon';
 import { Badge } from '@/components/ui/Badge';
@@ -674,7 +675,7 @@ export function AdminEnquiriesPage() {
       </Card>
 
       {isLoading ? (
-        <Card className="p-8 text-center text-sm text-muted">Loading CRM enquiries...</Card>
+        <BikeLoader variant="card" label="Loading CRM enquiries..." className="py-12" />
       ) : viewMode === 'kanban' ? (
         /* Kanban View */
         <div className="min-w-0 max-w-full overflow-x-auto pb-4">

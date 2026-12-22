@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { KeyRound, Plus, Shield, ShieldCheck, UserCheck, UserX } from 'lucide-react';
+import { BikeLoader } from '@/components/common/BikeLoader';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -152,7 +153,7 @@ export function AdminUsersPage() {
       </div>
 
       {isLoading ? (
-        <p className="text-sm text-muted">Loading users...</p>
+        <BikeLoader variant="card" label="Loading staff & admin accounts..." className="py-12" />
       ) : (
         <Card className="overflow-x-auto">
           <table className="w-full min-w-[720px] border-collapse text-left text-sm">

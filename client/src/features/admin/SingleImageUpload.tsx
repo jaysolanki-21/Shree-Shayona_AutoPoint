@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { Loader2, Trash2, Upload } from 'lucide-react';
+import { Trash2, Upload } from 'lucide-react';
+import { BikeWheelSpinner } from '@/components/common/BikeLoader';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
 import { adminService } from '@/services/adminService';
@@ -83,7 +84,7 @@ export function SingleImageUpload({
         disabled={uploading}
         onClick={() => inputRef.current?.click()}
       >
-        {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+        {uploading ? <BikeWheelSpinner size="sm" /> : <Upload className="h-4 w-4" />}
         {value?.url ? 'Replace' : label}
       </Button>
       {value?.url && (

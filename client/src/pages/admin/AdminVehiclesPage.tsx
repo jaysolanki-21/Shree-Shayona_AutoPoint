@@ -15,7 +15,7 @@ import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { BikeLoader } from '@/components/common/BikeLoader';
 import { useToast } from '@/components/ui/Toast';
 import { ConfirmDialog } from '@/features/admin/ConfirmDialog';
 import { useAdminAuth } from '@/features/admin/AdminAuthContext';
@@ -344,11 +344,12 @@ export function AdminVehiclesPage() {
 
       {/* Results */}
       {isLoading ? (
-        <div className="space-y-3">
-          <Skeleton className="h-20 w-full" />
-          <Skeleton className="h-20 w-full" />
-          <Skeleton className="h-20 w-full" />
-        </div>
+        <BikeLoader
+          variant="card"
+          label="Loading two-wheeler inventory..."
+          sublabel="Fetching bikes & scooters from catalog"
+          className="py-12"
+        />
       ) : isError ? (
         <Card className="p-8 text-center">
           <p className="text-sm text-muted">Failed to load vehicle inventory.</p>

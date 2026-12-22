@@ -6,7 +6,7 @@ import { WhatsAppIcon } from '@/components/common/WhatsAppIcon';
 import { resolveBusinessContact } from '@/constants/businessInfo';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { BikeLoader } from '@/components/common/BikeLoader';
 import { StatusPill } from '@/components/common/StatusPill';
 import { SeoHead } from '@/components/common/SeoHead';
 import { usePublicSettings, useVehiclesBatch } from '@/hooks/usePublicData';
@@ -157,13 +157,12 @@ export function ComparePage() {
       </div>
 
       {ids.length > 0 && isLoading ? (
-        <Card className="mt-8 p-6">
-          <div className="grid gap-4 sm:grid-cols-3">
-            {ids.map((id) => (
-              <Skeleton key={id} className="h-64 w-full" />
-            ))}
-          </div>
-        </Card>
+        <BikeLoader
+          variant="card"
+          label="Comparing two-wheelers..."
+          sublabel="Loading specifications side by side"
+          className="mt-8 py-14"
+        />
       ) : vehicles.length === 0 ? (
         <Card className="mt-8 p-10 text-center">
           <h2 className="font-display text-2xl font-bold uppercase text-ink">

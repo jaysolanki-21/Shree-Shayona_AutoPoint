@@ -3,6 +3,7 @@ import { Clock, MapPin, Phone, ShieldAlert, Wrench } from 'lucide-react';
 import { Header } from './Header';
 import { Footer } from './Footer';
 import { BrandLogo } from '@/components/common/BrandLogo';
+import { RouteStage } from '@/components/common/PageTransition';
 import { WhatsAppFloat } from '@/components/common/WhatsAppFloat';
 import { WhatsAppIcon } from '@/components/common/WhatsAppIcon';
 import { Button } from '@/components/ui/Button';
@@ -119,7 +120,9 @@ export function PublicLayout() {
       )}
       <Header settings={settings} />
       <main className="flex-1">
-        <Outlet />
+        <RouteStage>
+          <Outlet />
+        </RouteStage>
       </main>
       <Footer settings={settings} />
       {!isVehicleDetail && <WhatsAppFloat settings={settings} />}

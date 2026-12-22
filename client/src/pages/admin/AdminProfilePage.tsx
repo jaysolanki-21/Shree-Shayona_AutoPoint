@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Loader2, Save } from 'lucide-react';
+import { Save } from 'lucide-react';
+import { BikeWheelSpinner } from '@/components/common/BikeLoader';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -94,7 +95,7 @@ export function AdminProfilePage() {
           </div>
           <Button type="submit" disabled={profileMut.isPending} variant="dark">
             {profileMut.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <BikeWheelSpinner size="sm" />
             ) : (
               <Save className="h-4 w-4" />
             )}
@@ -139,7 +140,7 @@ export function AdminProfilePage() {
             )}
           </div>
           <Button type="submit" disabled={pwdMut.isPending}>
-            {pwdMut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+            {pwdMut.isPending && <BikeWheelSpinner size="sm" />}
             Change Password
           </Button>
         </form>

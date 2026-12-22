@@ -10,6 +10,7 @@ import {
   Search,
   X,
 } from 'lucide-react';
+import { BikeLoader, BikeWheelSpinner } from '@/components/common/BikeLoader';
 import { VehicleCard } from '@/components/common/VehicleCard';
 import { VehicleCardSkeleton } from '@/components/common/VehicleCardSkeleton';
 import { SeoHead } from '@/components/common/SeoHead';
@@ -127,7 +128,11 @@ export function InventoryPage() {
             onClick={handleDownloadCatalogue}
             className="shrink-0 shadow-card"
           >
-            <FileDown className="h-4 w-4" aria-hidden="true" />
+            {downloadingCatalogue ? (
+              <BikeWheelSpinner size="sm" />
+            ) : (
+              <FileDown className="h-4 w-4" aria-hidden="true" />
+            )}
             {downloadingCatalogue ? 'Preparing PDF Catalogue...' : 'Download Vehicle Catalogue'}
           </Button>
         </div>
@@ -289,17 +294,17 @@ export function InventoryPage() {
           {/* Main Results Area */}
           <div className="min-w-0 flex-1 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
-              <p className="tabular-nums">
+              <div className="tabular-nums">
                 {isLoading ? (
-                  'Loading available vehicles...'
+                  <BikeLoader variant="inline" label="Loading available vehicles..." />
                 ) : (
-                  <>
+                  <p>
                     Showing <span className="font-semibold text-ink">{vehicles.length}</span> of{' '}
                     <span className="font-semibold text-ink">{totalRecords}</span> matching
                     vehicle{totalRecords === 1 ? '' : 's'}
-                  </>
+                  </p>
                 )}
-              </p>
+              </div>
             </div>
 
             <ActiveFilterChips
@@ -311,19 +316,27 @@ export function InventoryPage() {
             />
 
             {isLoading ? (
-              <div
-                className={cn(
-                  'grid gap-5',
-                  viewMode === 'grid'
-                    ? sidebarOpen
-                      ? 'sm:grid-cols-2 xl:grid-cols-3'
-                      : 'sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
-                    : 'grid-cols-1'
-                )}
-              >
-                {Array.from({ length: 6 }).map((_, i) => (
-                  <VehicleCardSkeleton key={i} />
-                ))}
+              <div className="space-y-4">
+                <BikeLoader
+                  variant="card"
+                  label="Loading showroom inventory..."
+                  sublabel="Checking live availability & specifications"
+                  className="py-10"
+                />
+                <div
+                  className={cn(
+                    'grid gap-5',
+                    viewMode === 'grid'
+                      ? sidebarOpen
+                        ? 'sm:grid-cols-2 xl:grid-cols-3'
+                        : 'sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
+                      : 'grid-cols-1'
+                  )}
+                >
+                  {Array.from({ length: 3 }).map((_, i) => (
+                    <VehicleCardSkeleton key={i} />
+                  ))}
+                </div>
               </div>
             ) : isError ? (
               <Card className="p-10 text-center">

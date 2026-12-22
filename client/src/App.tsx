@@ -4,6 +4,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Provider } from 'react-redux';
 import { store } from '@/store';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
+import { BikeLoader } from '@/components/common/BikeLoader';
+import { PageTransitionBar } from '@/components/common/PageTransition';
 import { ToastProvider } from '@/components/ui/Toast';
 import { AdminAuthProvider } from '@/features/admin/AdminAuthContext';
 import { PermissionGuard } from '@/features/admin/PermissionGuard';
@@ -93,11 +95,7 @@ const queryClient = new QueryClient({
 });
 
 function RouteLoader() {
-  return (
-    <div className="flex min-h-[50vh] items-center justify-center bg-canvas text-sm text-muted">
-      Loading page...
-    </div>
-  );
+  return <BikeLoader variant="fullscreen" label="Shifting gears..." />;
 }
 
 export default function App() {
@@ -113,6 +111,7 @@ export default function App() {
           <ToastProvider>
             <AdminAuthProvider>
               <BrowserRouter>
+                <PageTransitionBar />
                 <Suspense fallback={<RouteLoader />}>
                   <Routes>
                     {/* Public Showroom */}

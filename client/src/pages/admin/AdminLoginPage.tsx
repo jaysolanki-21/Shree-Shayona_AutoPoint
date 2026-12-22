@@ -3,7 +3,8 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Eye, EyeOff, Loader2, Shield } from 'lucide-react';
+import { Eye, EyeOff, Shield } from 'lucide-react';
+import { BikeWheelSpinner } from '@/components/common/BikeLoader';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useAdminAuth } from '@/features/admin/AdminAuthContext';
@@ -125,7 +126,7 @@ export function AdminLoginPage() {
           )}
 
           <Button type="submit" disabled={isSubmitting} className="w-full" size="lg">
-            {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+            {isSubmitting && <BikeWheelSpinner size="sm" />}
             Sign In to Dashboard
           </Button>
         </form>

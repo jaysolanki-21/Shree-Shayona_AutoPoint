@@ -9,6 +9,7 @@ import {
   RotateCcw,
   Search,
 } from 'lucide-react';
+import { BikeLoader } from '@/components/common/BikeLoader';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -279,8 +280,8 @@ export function AdminSalesPage() {
           <tbody className="divide-y divide-border">
             {isLoading ? (
               <tr>
-                <td colSpan={8} className="p-8 text-center text-muted">
-                  Loading sales register...
+                <td colSpan={8} className="p-8 text-center">
+                  <BikeLoader variant="inline" label="Loading sales register..." className="justify-center" />
                 </td>
               </tr>
             ) : sales.length === 0 ? (

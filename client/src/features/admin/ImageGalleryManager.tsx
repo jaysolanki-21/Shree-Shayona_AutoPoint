@@ -3,13 +3,13 @@ import {
   ArrowLeft,
   ArrowRight,
   ImagePlus,
-  Loader2,
   RefreshCw,
   Star,
   Trash2,
   Upload,
   X,
 } from 'lucide-react';
+import { BikeWheelSpinner } from '@/components/common/BikeLoader';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
 import { adminService } from '@/services/adminService';
@@ -415,8 +415,8 @@ export function ImageGalleryManager({
       )}
 
       {queue.some((q) => q.status === 'uploading') && (
-        <p className="inline-flex items-center gap-1.5 text-xs text-muted">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+        <p className="inline-flex items-center gap-2 text-xs text-muted">
+          <BikeWheelSpinner size="xs" className="text-accent" />
           Uploading images to ImageKit...
         </p>
       )}

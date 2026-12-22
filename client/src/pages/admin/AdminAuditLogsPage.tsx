@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
+import { BikeLoader } from '@/components/common/BikeLoader';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -126,8 +127,8 @@ export function AdminAuditLogsPage() {
           <tbody className="divide-y divide-border">
             {isLoading ? (
               <tr>
-                <td colSpan={5} className="p-8 text-center text-muted">
-                  Loading audit logs...
+                <td colSpan={5} className="p-8 text-center">
+                  <BikeLoader variant="inline" label="Loading audit logs..." className="justify-center" />
                 </td>
               </tr>
             ) : logs.length === 0 ? (

@@ -22,7 +22,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { BikeLoader } from '@/components/common/BikeLoader';
 import {
   Dialog,
   DialogContent,
@@ -324,10 +324,11 @@ export function AdminRolesPage() {
 
   if (isLoading) {
     return (
-      <div className="space-y-4">
-        <Skeleton className="h-10 w-72" />
-        <Skeleton className="h-96 w-full rounded-card" />
-      </div>
+      <BikeLoader
+        variant="section"
+        label="Loading roles & permissions..."
+        sublabel="Synchronizing access matrix"
+      />
     );
   }
 
@@ -702,10 +703,7 @@ export function AdminRolesPage() {
             </div>
 
             {usersLoading ? (
-              <div className="space-y-2">
-                <Skeleton className="h-14 w-full" />
-                <Skeleton className="h-14 w-full" />
-              </div>
+              <BikeLoader variant="card" label="Loading user accounts..." className="py-8" />
             ) : filteredUsers.length === 0 ? (
               <p className="rounded-btn border border-border bg-canvas p-4 text-center text-xs text-muted">
                 No matching user accounts found.

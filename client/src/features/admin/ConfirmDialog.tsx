@@ -5,6 +5,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/Dialog';
+import { BikeWheelSpinner } from '@/components/common/BikeLoader';
 import { Button } from '@/components/ui/Button';
 
 interface ConfirmDialogProps {
@@ -51,7 +52,14 @@ export function ConfirmDialog({
             disabled={isLoading}
             onClick={onConfirm}
           >
-            {isLoading ? 'Processing...' : confirmLabel}
+            {isLoading ? (
+              <span className="inline-flex items-center gap-2">
+                <BikeWheelSpinner size="xs" />
+                Processing...
+              </span>
+            ) : (
+              confirmLabel
+            )}
           </Button>
         </div>
       </DialogContent>

@@ -10,6 +10,7 @@ import {
   ShieldCheck,
   Trash2,
 } from 'lucide-react';
+import { BikeLoader } from '@/components/common/BikeLoader';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -398,7 +399,7 @@ export function AdminContentPage() {
     onError: (err: Error) => showToast(err.message, 'error'),
   });
 
-  if (isLoading) return <p className="text-sm text-muted">Loading CMS...</p>;
+  if (isLoading) return <BikeLoader variant="section" label="Loading website content..." />;
 
   return (
     <div className="space-y-5 pb-10">

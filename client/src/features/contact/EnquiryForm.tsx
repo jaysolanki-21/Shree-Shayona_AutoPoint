@@ -2,7 +2,8 @@ import { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Check, CheckCircle2, Copy, Loader2, Phone } from 'lucide-react';
+import { Check, CheckCircle2, Copy, Phone } from 'lucide-react';
+import { BikeWheelSpinner } from '@/components/common/BikeLoader';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
@@ -411,7 +412,7 @@ export function EnquiryForm({
       )}
 
       <Button type="submit" disabled={isSubmitting} className="w-full sm:w-auto">
-        {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+        {isSubmitting && <BikeWheelSpinner size="sm" />}
         {submitLabel}
       </Button>
     </form>

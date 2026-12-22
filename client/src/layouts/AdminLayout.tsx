@@ -26,7 +26,9 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
+import { BikeLoader } from '@/components/common/BikeLoader';
 import { BrandLogo } from '@/components/common/BrandLogo';
+import { RouteStage } from '@/components/common/PageTransition';
 import { SeoHead } from '@/components/common/SeoHead';
 import { Input } from '@/components/ui/Input';
 import { useAdminAuth } from '@/features/admin/AdminAuthContext';
@@ -83,9 +85,11 @@ export function AdminLayout() {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas text-sm text-muted">
-        Verifying session...
-      </div>
+      <BikeLoader
+        variant="fullscreen"
+        label="Verifying showroom session..."
+        sublabel="Checking credentials & permissions"
+      />
     );
   }
 
@@ -596,7 +600,9 @@ export function AdminLayout() {
         </header>
 
         <main className="min-w-0 flex-1 p-4 sm:p-6">
-          <Outlet />
+          <RouteStage>
+            <Outlet />
+          </RouteStage>
         </main>
       </div>
     </div>

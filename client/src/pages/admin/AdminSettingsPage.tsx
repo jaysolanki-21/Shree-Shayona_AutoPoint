@@ -8,7 +8,6 @@ import {
   Building2,
   CheckCircle2,
   ExternalLink,
-  Loader2,
   MapPin,
   MessageSquare,
   RotateCcw,
@@ -17,11 +16,11 @@ import {
   Store,
   Wrench,
 } from 'lucide-react';
+import { BikeLoader, BikeWheelSpinner } from '@/components/common/BikeLoader';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { Skeleton } from '@/components/ui/Skeleton';
 import { Textarea } from '@/components/ui/Textarea';
 import { useToast } from '@/components/ui/Toast';
 import { useAdminAuth } from '@/features/admin/AdminAuthContext';
@@ -221,20 +220,11 @@ export function AdminSettingsPage() {
 
   if (isLoading) {
     return (
-      <div className="w-full space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="space-y-2">
-            <Skeleton className="h-9 w-64" />
-            <Skeleton className="h-4 w-96 max-w-full" />
-          </div>
-          <Skeleton className="h-7 w-40 rounded-full" />
-        </div>
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <Skeleton className="h-80 w-full rounded-card" />
-          <Skeleton className="h-80 w-full rounded-card" />
-        </div>
-        <Skeleton className="h-64 w-full rounded-card" />
-      </div>
+      <BikeLoader
+        variant="section"
+        label="Loading dealership settings..."
+        sublabel="Fetching contact, branding & maintenance settings"
+      />
     );
   }
 
@@ -810,7 +800,7 @@ export function AdminSettingsPage() {
               className="w-full sm:w-auto"
             >
               {updateMut.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                <BikeWheelSpinner size="sm" />
               ) : (
                 <Save className="h-4 w-4" aria-hidden="true" />
               )}

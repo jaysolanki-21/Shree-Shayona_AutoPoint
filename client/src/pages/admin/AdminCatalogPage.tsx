@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Edit, Plus, Search, Tags, Trash2 } from 'lucide-react';
+import { BikeLoader } from '@/components/common/BikeLoader';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -170,7 +171,7 @@ export function AdminCatalogPage({ type }: AdminCatalogPageProps) {
       </Card>
 
       {isLoading ? (
-        <p className="text-sm text-muted">Loading {type}...</p>
+        <BikeLoader variant="card" label={`Loading ${type}...`} className="py-12" />
       ) : items.length === 0 ? (
         <Card className="p-8 text-center text-sm text-muted">No {type} found.</Card>
       ) : (

@@ -4,7 +4,7 @@ import { Download, FileSpreadsheet, FileText, Printer, Search } from 'lucide-rea
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { BikeLoader } from '@/components/common/BikeLoader';
 import { useToast } from '@/components/ui/Toast';
 import { adminService } from '@/services/adminService';
 import { formatDateTimeIST, formatINR } from '@/utils/formatters';
@@ -159,10 +159,12 @@ export function AdminReportsPage() {
       </Card>
 
       {isLoading ? (
-        <div className="space-y-4">
-          <Skeleton className="h-24 w-full rounded-card" />
-          <Skeleton className="h-64 w-full rounded-card" />
-        </div>
+        <BikeLoader
+          variant="card"
+          label="Compiling dealership report..."
+          sublabel="Aggregating inventory & CRM records"
+          className="py-12"
+        />
       ) : isError || !report ? (
         <Card className="p-8 text-center">
           <p className="text-sm text-muted">Could not generate the selected report.</p>

@@ -20,7 +20,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { BikeLoader } from '@/components/common/BikeLoader';
 import { useToast } from '@/components/ui/Toast';
 import { useAdminAuth } from '@/features/admin/AdminAuthContext';
 import type { AdminApiError } from '@/services/adminClient';
@@ -194,10 +194,11 @@ export function AdminEnquiryDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="space-y-4">
-        <Skeleton className="h-10 w-64" />
-        <Skeleton className="h-64 w-full rounded-card" />
-      </div>
+      <BikeLoader
+        variant="section"
+        label="Loading enquiry details..."
+        sublabel="Fetching lead timeline & follow-up notes"
+      />
     );
   }
 
